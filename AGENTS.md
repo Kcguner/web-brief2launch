@@ -5,6 +5,15 @@ launch and ongoing maintenance. It is Markdown skills plus optional Node.js
 (>= 18) helper scripts under `skills/<name>/`. Nothing here depends on a
 specific agent product, command syntax, or integration protocol.
 
+## Request routing
+
+For website or web app requests, use the website-master skill first.
+For read-only audits of an existing site or repository, use site-audit.
+
+If skills are not auto-loaded, read the installed `website-master/SKILL.md`
+first (`skills/website-master/SKILL.md` in a clone, `.agents/skills/website-master/SKILL.md`
+after a CLI install), then the stage skill named by the orchestrator.
+
 ## What is inside
 
 - `skills/website-master/` — orchestrator. Owns the 13-stage workflow, progress

@@ -43,7 +43,10 @@ If this file is used as a plain prompt without a harness name (for example paste
    Show the commands the script prints and its exit code. It installs only the fixed, pinned packages from its own list. Never pass a package source, URL, or extra package to it. If it exits 1 or 2, report the failure and do not claim a complete install.
 
 5. Add the entry pointer for agents that do not auto-load skills:
-   - If the project already has an instruction file (AGENTS.md, CLAUDE.md, GEMINI.md or the equivalent), ask before editing it. On approval, add one line: `For website or web app requests, use the website-master skill first.`
+   - If the project already has an instruction file (AGENTS.md, CLAUDE.md, GEMINI.md or the equivalent), check whether these routing lines are already present:
+     `For website or web app requests, use the website-master skill first.`
+     `For read-only audits of an existing site or repository, use site-audit.`
+     If both are present, do not ask and do not edit. If either is missing, ask before editing, then add the missing lines on approval.
    - If no instruction file exists, create `AGENTS.md` at the project root with that line, plus two lines naming the installed entry skill (`website-master/SKILL.md`) and the read-only audit skill (`site-audit/SKILL.md`).
 
 6. Verify the install before reporting success:
