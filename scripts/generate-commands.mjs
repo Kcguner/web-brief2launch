@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const canonical = await readFile(join(root, "commands/webmaster.md"), "utf8");
 
 const description =
-  "Install the entire web-brief2launch skill set and its pinned dependencies into the current project";
+  "Install the entire web-brief2launch skill set and its pinned dependencies into the requested scope";
 
 function body(harness, args) {
   return canonical

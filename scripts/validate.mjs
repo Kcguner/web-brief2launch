@@ -60,7 +60,7 @@ async function main() {
     return 2;
   }
 
-  const LOCAL_SKILLS = ["website-master", "website-intake", "site-audit", "seo", "legal-compliance", "monitoring-maintenance", "final-quality-gate"];
+  const LOCAL_SKILLS = ["start", "website-master", "website-intake", "site-audit", "seo", "legal-compliance", "monitoring-maintenance", "final-quality-gate"];
   // Directories under skills/ that hold shared support files, not skills.
   const SUPPORT_DIRS = new Set(["shared"]);
 

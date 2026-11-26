@@ -8,6 +8,8 @@ specific agent product, command syntax, or integration protocol.
 ## Request routing
 
 For website or web app requests, use the website-master skill first.
+To run the whole workflow in one session, use the start skill; it applies
+stages 0 to 12 by opening the owning skill and enforcing each gate.
 For read-only audits of an existing site or repository, use site-audit.
 
 If skills are not auto-loaded, read the installed `website-master/SKILL.md`
@@ -16,6 +18,8 @@ after a CLI install), then the stage skill named by the orchestrator.
 
 ## What is inside
 
+- `skills/start/` — whole-run driver. Applies stages 0 to 12 in one session by
+  opening the owning skill at each stage and enforcing every gate.
 - `skills/website-master/` — orchestrator. Owns the 13-stage workflow, progress
   tracking, stage gates, and user approvals.
 - `skills/website-intake/` — question bank that turns a request into

@@ -20,7 +20,7 @@ approve them.
 npx skills add Kcguner/web-brief2launch --skill '*'
 ```
 
-`--skill '*'` installs all seven skills; without it the CLI can prompt per skill
+`--skill '*'` installs all eight skills; without it the CLI can prompt per skill
 and leave a partial install. The CLI asks which agent to target; add
 `-a <agent>` to skip that prompt (ids are in the compatibility table).
 
@@ -38,8 +38,9 @@ folder and start with `skills/website-master/SKILL.md`.
 
 ### One-command setup in any harness
 
-This repository ships `/webmaster`, a command that installs all seven skills and
-the pinned dependency packs into the project you are working in. One prompt body
+This repository ships `/webmaster`, a command that installs all eight skills and
+the pinned dependency packs into the requested scope: the current project by
+default, or user-wide when the user asks for a global install. One prompt body
 lives in `commands/webmaster.md`; the harness-specific files are generated from
 it. Each file names its own harness, so the command knows which skills CLI id
 and skills directory to use. If the prompt is pasted into a chat without a
@@ -82,8 +83,9 @@ natively.
 
 In the target project, run `/webmaster` (Codex: `/presets`, slot `1`). It
 installs this skill set, runs the pinned bootstrap with approval for this
-one-shot setup, adds the project entry pointer, and reports the verification
-output. The optional `impeccable` pack is never installed by this command.
+one-shot setup, adds the project entry pointer for project scope, and reports
+the verification output. The optional `impeccable` pack is never installed by
+this command.
 
 After editing `commands/webmaster.md`, regenerate the command files with
 `node scripts/generate-commands.mjs`. Use `node scripts/generate-commands.mjs
@@ -151,7 +153,7 @@ If you prefer to install everything yourself, the manual commands below carry
 the same pins as the table above:
 
 ```bash
-# Our skill set, all seven skills (not install-tested)
+# Our skill set, all eight skills (not install-tested)
 npx skills add Kcguner/web-brief2launch --skill '*'
 
 # Dependency: superpowers, all skills (not install-tested)
@@ -186,6 +188,7 @@ superpowers version this set references.
 | `commands/webmaster.codex.toml` | Codex preset block for `~/.codex/config.toml` |
 | `commands/harness-skills/` | Generated `/webmaster` skill files for Agent Skills harnesses |
 | `.opencode/commands/webmaster.md` | Generated OpenCode `/webmaster` command |
+| `skills/start/` | Whole-run driver: applies stages 0 to 12 by opening the owning skill, delegating, and enforcing every gate |
 | `skills/website-master/` | Orchestrator: 13-stage flow, gates, approvals, progress file |
 | `skills/website-master/stages.md` | Stage map, phase map, `docs/progress.md` format |
 | `skills/website-master/reference.md` | Stage checklists for IA and backend/data |
@@ -204,7 +207,7 @@ superpowers version this set references.
 | `SUMMARY.md` | Turkish repository summary and audit notes |
 | `AGENTS.md` | Universal entry point and reading order (clone or manual install only) |
 
-Only seven skills are written here. The engineering stages (planning, UI/UX,
+Only eight skills are written here. The engineering stages (planning, UI/UX,
 frontend, backend, performance, security, testing, deployment) are delegated to
 three external skill packs, referenced by name and repository. Information
 architecture and the backend data model use the checklists in

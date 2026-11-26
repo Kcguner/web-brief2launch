@@ -45,15 +45,24 @@ agent loads first.
 15. "Henüz brief yok, proje için intake sorularını sor."
     - Expected first skill: `website-intake`
 
+## Should trigger `start` (3)
+
+16. "Projeyi baştan sona yürüt, 13 aşamayı da uygula."
+    - Expected first skill: `start`
+17. "Run the full brief-to-launch pipeline on this repo in one go."
+    - Expected first skill: `start`
+18. "Fikirden yayına kadar tüm akışı tek oturumda ilerlet."
+    - Expected first skill: `start`
+
 ## Should trigger `site-audit` (4)
 
-16. "Mevcut sitemin reposunu vereyim, eksik ve hataları bul."
+19. "Mevcut sitemin reposunu vereyim, eksik ve hataları bul."
     - Expected first skill: `site-audit`
-17. "Sitem yayında, bir denetle neler eksik ve hatalı."
+20. "Sitem yayında, bir denetle neler eksik ve hatalı."
     - Expected first skill: `site-audit`
-18. "Audit this existing site and list what's missing or broken."
+21. "Audit this existing site and list what's missing or broken."
     - Expected first skill: `site-audit`
-19. "Check my website repo for problems, don't change anything yet."
+22. "Check my website repo for problems, don't change anything yet."
     - Expected first skill: `site-audit`
 
 ## How to test

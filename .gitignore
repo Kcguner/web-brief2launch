@@ -27,3 +27,17 @@ docs/quality-gate.md
 docs/quality-gate.json
 docs/handoffs/
 docs/runbooks/
+
+# Design explorations and local QA artifacts (not part of the skill set).
+tmp_imgs/
+tmp_imgs-web/
+.playwright-mcp/
+audit-prompt.md
+audit-seo-skills.md
+
+# cikti/: design sample sources stay trackable, build output does not.
+cikti/node_modules/
+cikti/vendor/
+cikti/package-lock.json
+cikti/*.html
+cikti/assets/
