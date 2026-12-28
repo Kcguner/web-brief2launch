@@ -76,15 +76,17 @@ const required = [
   ["monitoring.md", "Stage 12 monitoring"],
 ];
 
+// Template markers are uppercase tokens: lowercase "placeholder" or "todo" is
+// ordinary UI and design vocabulary ("form field placeholder"), while the
+// uppercase forms are markers left in a template. TBD and lorem ipsum match
+// in any case because they have no benign lowercase use in a report.
 const unresolvedMarkers = [
   { re: /(?<![A-Za-z0-9])TBD(?![A-Za-z0-9])/i, label: "TBD" },
-  { re: /TODO:/i, label: "TODO:" },
-  // Uppercase token only: "placeholder" is ordinary UI and design vocabulary
-  // ("form field placeholder"), while "PLACEHOLDER" is a template marker.
+  { re: /(?<![A-Za-z0-9])TODO:(?![A-Za-z0-9])/, label: "TODO:" },
   { re: /(?<![A-Za-z0-9])PLACEHOLDER(?![A-Za-z0-9])/, label: "PLACEHOLDER" },
   { re: /lorem ipsum/i, label: "lorem ipsum" },
-  { re: /FIXME/i, label: "FIXME" },
-  { re: /XXX:/i, label: "XXX:" },
+  { re: /(?<![A-Za-z0-9])FIXME(?![A-Za-z0-9])/, label: "FIXME" },
+  { re: /(?<![A-Za-z0-9])XXX:(?![A-Za-z0-9])/, label: "XXX:" },
 ];
 
 // Lines inside fenced code blocks are documentation, not unresolved work.
@@ -243,23 +245,35 @@ try {
   const unfinished = new Set(["pending", "in progress"]);
   const badStatuses = [];
   const openStatuses = [];
+  const otherStatuses = [];
   const notDone = [];
   // Status may start the line or sit inside a list item, as in the stages.md
   // example ("- Stage 6 SEO — status: blocked"). Table rows and fenced code
-  // are documentation, not stage records. "in progress" is two words, so the
-  // value pattern matches it before the single-word fallback.
+  // are documentation, not stage records. Allow only "done" and "skip" with a
+  // recorded reason after the value; anything else (blocked, pending, todo,
+  // wip, complete, a bare skip) fails the structure. "in progress" is two
+  // words, so the value pattern matches it before the single-word fallback.
   for (const { text: lineText } of linesOutsideFences(progress)) {
     if (/^\s*\|/.test(lineText)) continue;
-    const m = lineText.match(/\bstatus\s*:\s*(in\s+progress|blocked-manual|[a-z][a-z-]*)/i);
+    const m = lineText.match(/\bstatus\s*:\s*([^\s|#]+(?:\s+progress)?)/i);
     if (m) {
       const value = m[1].toLowerCase().replace(/\s+/g, " ");
-      if (failing.has(value)) badStatuses.push(value);
+      // "skip" needs a recorded reason; an "evidence:" field alone is not one.
+      const after = lineText.slice(m.index + m[0].length)
+        .replace(/\bevidence\s*:[^—–;|]*/gi, " ")
+        .replace(/^[\s—–:,\-|]+|[\s—–:,\-|]+$/g, "")
+        .trim();
+      if (value === "done") { /* finished */ }
+      else if (value === "skip" && after.length > 0) { /* recorded reason */ }
+      else if (failing.has(value)) badStatuses.push(value);
       else if (unfinished.has(value)) openStatuses.push(value);
+      else otherStatuses.push(value);
     }
     if (/^\s*(?:[-*+]|\d+\.)\s*\[ \]/.test(lineText)) notDone.push(lineText);
   }
   if (badStatuses.length) report.unresolved.push({ file: "progress.md", detail: `${badStatuses.length} blocked/failed stage markers` });
   if (openStatuses.length) report.unresolved.push({ file: "progress.md", detail: `${openStatuses.length} pending/in-progress stage markers` });
+  if (otherStatuses.length) report.unresolved.push({ file: "progress.md", detail: `${otherStatuses.length} stage status values that are not "done" or a reasoned "skip" (${[...new Set(otherStatuses)].join(", ")})` });
   if (notDone.length) report.unresolved.push({ file: "progress.md", detail: `${notDone.length} unchecked items` });
 } catch { /* already reported as missing */ }
 
@@ -281,7 +295,7 @@ try {
 
 // The shared ledger is a process requirement for all 13 stages. A missing or
 // empty file means failures and lessons were not recorded (see
-// skills/shared/ledger-rule.md); a clean project records no-failures lines.
+// skills/website-master/ledger-rule.md); a clean project records no-failures lines.
 try {
   const ledgerText = await readFile(join(docsDir, "ledger.md"), "utf8");
   if (!ledgerText.trim()) report.unresolved.push({ file: "ledger.md", detail: "empty (record failures and lessons, or no-failures lines)" });
@@ -293,11 +307,25 @@ if (report.missing.length || report.unresolved.length) report.structuralVerdict 
 
 // The release verdict is written by the manual checklist walk into
 // quality-gate.md ("**Verdict: PASS**"). Read it back so the JSON and the exit
-// code can reflect a recorded decision; absent or unparseable stays null.
+// code can reflect a recorded decision; absent, ambiguous or unparseable stays
+// null. Accepts plain and Markdown-decorated forms: "Verdict: PASS",
+// "**Verdict: PASS**", "**Verdict:** PASS", "- **Verdict:** PASS",
+// "Verdict: **PASS**", and a "| Verdict | PASS |" table row. A line that still
+// carries both options ("**Verdict: PASS | FAIL**") is the unfilled template,
+// not a decision.
+const parseVerdict = (text) => {
+  for (const { text: line } of linesOutsideFences(text)) {
+    let m = line.match(/^\s*\|\s*(?:\*\*|__)?\s*verdict\s*(?:\*\*|__)?\s*\|\s*(?:\*\*|__)?\s*(pass|fail)\b/i);
+    if (!m) m = line.match(/^\s*(?:[-*+]\s*)?(?:\*\*|__)?\s*verdict\s*(?:\*\*|__)?\s*:\s*(?:\*\*|__)?\s*(pass|fail)\b/i);
+    if (!m) continue;
+    if (/\bpass\b/i.test(line) && /\bfail\b/i.test(line)) continue;
+    return m[1].toUpperCase();
+  }
+  return null;
+};
 try {
   const gateReport = await readFile(join(docsDir, "quality-gate.md"), "utf8");
-  const v = gateReport.match(/^\s*(?:\*\*)?verdict\s*:\s*(PASS|FAIL)\b/im);
-  if (v) report.releaseVerdict = v[1].toUpperCase();
+  report.releaseVerdict = parseVerdict(gateReport);
 } catch { /* not written yet */ }
 
 const json = JSON.stringify(report, null, 2);

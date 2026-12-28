@@ -10,7 +10,7 @@ bootstrap run it. "optional ext:" never blocks a stage: when it is missing, the
 stage records the fallback evidence in `docs/progress.md`.
 
 All 13 stages, including stages run by external dependency skills, follow
-`../shared/ledger-rule.md` (shared ledger and safe-work rules).
+`ledger-rule.md` (shared ledger and safe-work rules).
 
 | # | Stage | Skill (in repo / external) | Output | Gate (measurable) |
 |---|-------|----------------------------|--------|-------------------|
@@ -63,26 +63,31 @@ excerpt, date). This applies to `docs/frontend-report.md` (Stage 4),
   a composite phrase such as `Next.js static export` is not the `static` type.
   For `static`, `portfolio`, `brochure`, and `blog`, `docs/data-model.md` is
   optional; every other type must provide it.
-- Stage status lines, one per stage: `status: done` or `status: skip` with a
-  recorded reason pass the structure. `status: pending` and
-  `status: in progress` fail the gate (open work is not a finished release),
-  and so do `status: blocked`, `status: blocked-manual`, `status: fail`, and
-  `status: failed`. The status may start the line or appear inside a list
-  item, as in the example below. Table rows (lines starting with `|`) and
-  fenced code blocks are ignored.
+- Stage status lines, one per stage: only `status: done` and
+  `status: skip` with a recorded reason after the value pass the structure.
+  Every other value fails the gate: `pending`, `in progress`, `not started`,
+  `todo`, `wip`, `complete`, `skipped`, `blocked`, `blocked-manual`, `fail`,
+  `failed`, or a bare `skip` with nothing recorded after it. The status may
+  start the line or appear inside a list item, as in the example below. Table
+  rows (lines starting with `|`) and fenced code blocks are ignored.
 - Checkboxes. Every unchecked item outside fenced code blocks fails the gate:
   `- [ ]`, `* [ ]`, `+ [ ]`, and `1. [ ]` all count. Write `- [x]` for finished
   items.
-- No unresolved markers anywhere in `docs/`: `TBD`, `TODO:`, `PLACEHOLDER`
-  (uppercase only; lowercase "placeholder" is ordinary design vocabulary),
-  `FIXME`, `XXX:`, `lorem ipsum` (case-insensitive). The scan covers every
+- No unresolved markers anywhere in `docs/`: `TBD` and `lorem ipsum` in any
+  case; template markers in uppercase only: `TODO:`, `PLACEHOLDER`, `FIXME`,
+  `XXX:`. Lowercase "placeholder" or "todo:" is ordinary design or prose
+  vocabulary, not a marker. The scan covers every
   Markdown file under `docs/` (including `handoffs/`, `runbooks/`, and
   `site-audit.md`) except `docs/quality-gate.md` and `docs/ledger.md`, which
   may quote findings and errors verbatim. Fenced code blocks are skipped, so a
   report may quote a marker inside ``` without failing.
 - The release verdict is read back from the `Verdict:` line of
   `docs/quality-gate.md` after the manual checklist walk: a recorded PASS
-  exits `0`, a recorded FAIL exits `1`, no verdict yet exits `3`.
+  exits `0`, a recorded FAIL exits `1`, no verdict yet exits `3`. Plain and
+  Markdown-decorated forms pass: `Verdict: PASS`, `**Verdict: PASS**`,
+  `**Verdict:** PASS`, `- **Verdict:** PASS`, `Verdict: **PASS**`, and a
+  `| Verdict | PASS |` table row. An unfilled template that still contains
+  both options (`**Verdict: PASS | FAIL**`) is not a recorded verdict.
 
 The gate also requires `docs/seo-audit.json` (parseable, with a `pages` array)
 and a non-empty `docs/ledger.md`; a missing or empty one fails the structure.
@@ -142,6 +147,6 @@ Do not leave the depth undefined.
 - Never parallelize: two writers on the same file, migration plus schema change,
   deploy plus DNS change.
 - Bulk edits (a shared template, or more than five pages in one pass) follow the
-  safe-work rules in `../shared/ledger-rule.md`: branch or backup first, then
+  safe-work rules in `ledger-rule.md`: branch or backup first, then
   batch and verify.
 - Every parallel phase ends with one reviewer pass and one merged handoff file.

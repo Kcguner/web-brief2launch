@@ -5,6 +5,7 @@
 > 2026-11-16: tam denetim yapıldı ve tüm bulgular düzeltildi (§15).
 > 2026-12-28: ikinci denetim; sayılar, komutlar ve script davranışları bu
 > tarihteki ağaca göre güncellendi (§16).
+> 2026-12-28: üçüncü denetim; kalan bulgular düzeltildi (§17).
 
 ## 1. Kısa özet
 
@@ -55,28 +56,28 @@ AGENTS.md  (evrensel giriş, klon kurulumunda gelir)
 README.md  (kurulum, bağımlılıklar, uyumluluk)
 │
 ├─ skills/start/            SKILL.md    13 aşamayı tek oturumda yürüten sürücü (166 satır)
-├─ skills/website-master/   ← ORKESTRATÖR (200 satır)
+├─ skills/website-master/   ← ORKESTRATÖR (199 satır)
 │   ├─ SKILL.md                    aşama seçimi, kapılar, karar noktaları
 │   ├─ stages.md                   13 aşama haritası, faz eşlemesi, derinlik tablosu
 │   ├─ reference.md                IA (Aşama 2) + Backend/Veri (Aşama 5) checklist'leri
-│   └─ scripts/bootstrap.mjs       bağımlılık kurucu (410 satır)
+│   ├─ ledger-rule.md              ortak hata/öğrenim defteri kuralları (13 aşama)
+│   └─ scripts/bootstrap.mjs       bağımlılık kurucu (403 satır)
 │
 ├─ skills/website-intake/   SKILL.md    soru bankası → docs/brief.md (172 satır)
 ├─ skills/site-audit/       SKILL.md    salt-okunur site denetimi (104 satır)
 ├─ skills/seo/              SKILL.md    teknik + on-page SEO (154 satır)
 │   ├─ checklist.md                     genişletilmiş SEO denetimi
 │   ├─ reference.md                     hazır snippet'ler
-│   └─ scripts/audit.mjs                otomatik SEO denetleyici (844 satır)
+│   └─ scripts/audit.mjs                otomatik SEO denetleyici (865 satır)
 ├─ skills/legal-compliance/ SKILL.md    KVKK/GDPR/çerez/şartlar (111 satır)
 │   └─ checklist.md                     yargı bölgesi matrisi, sayfa içerikleri
 ├─ skills/monitoring-maintenance/ SKILL.md  analytics/hata/uptime/bakım (107 satır)
 │   └─ checklist.md                     aylık/çeyreklik/yıllık rutinler
-├─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (176 satır)
+├─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (180 satır)
 │   ├─ checklist.md                     10 bölümlü tam yayın kontrol listesi
-│   └─ scripts/gate.mjs                 yapısal kapı kontrolü (336 satır)
-└─ skills/shared/           ledger-rule.md  ortak hata/öğrenim defteri kuralları
+│   └─ scripts/gate.mjs                 yapısal kapı kontrolü (364 satır)
 
-scripts/validate.mjs             depo öz-denetimi (802 satır)
+scripts/validate.mjs             depo öz-denetimi (843 satır)
 scripts/generate-commands.mjs    /webmaster komut dosyalarını üretir (127 satır)
 scripts/shrink-images.mjs        görselleri küçültür (85 satır)
 commands/                        kanonik /webmaster istemi + 16 üretilmiş harness dosyası
@@ -84,9 +85,9 @@ commands/                        kanonik /webmaster istemi + 16 üretilmiş harn
 docs/trigger-tests.md            22 manuel skill tetikleme testi
 ```
 
-**Toplam:** 8 yerel skill (+ `shared` destek klasörü), 6 Node.js script'i,
+**Toplam:** 8 yerel skill, 6 Node.js script'i,
 36 Markdown dosyası. SKILL.md dosyalarının tamamı 200 satır sınırının altında
-(en uzun: `website-master`, 200 satır); uzun listeler `checklist.md` /
+(en uzun: `website-master`, 199 satır); uzun listeler `checklist.md` /
 `reference.md` dosyalarına taşınmış.
 
 ---
@@ -186,16 +187,19 @@ Mekanik aşama raporları (4, 7, 8, 10, 12) üç başlık kullanır:
   `other`. `Next.js static export` gibi bileşik ifade `static` sayılmaz. Gate
   token'ları doğrulamaz; yalnızca `static`, `portfolio`, `brochure`, `blog`
   için `data-model.md` muafiyeti uygular.
-- Her aşama için `status: done | skip` (skip gerekçesi kaydedilir) yapıyı
-  geçirir. `pending`, `in progress` (açık iş) ve `blocked`, `blocked-manual`,
-  `fail`, `failed` kapıyı düşürür. Statü satır başında veya liste öğesi içinde
-  olabilir (stages.md örneği gibi); tablo satırları ve kod blokları yok sayılır.
+- Her aşama için yalnızca `status: done` ve gerekçesi kaydedilmiş
+  `status: skip` yapıyı geçirir. `pending`, `in progress`, `todo`,
+  `not started`, `wip`, `complete`, `skipped`, `blocked`, `blocked-manual`,
+  `fail`, `failed` ve gerekçesiz `skip` (yalnızca `evidence:` alanı taşıyan
+  dahil) kapıyı düşürür. Statü satır başında veya liste öğesi içinde olabilir
+  (stages.md örneği gibi); tablo satırları ve kod blokları yok sayılır.
 - Kod blokları dışında işaretlenmemiş her checkbox (`- [ ]` vb.) kapıyı düşürür.
 - `docs/` altındaki tüm Markdown dosyalarında (`handoffs/`, `runbooks/`,
-  `site-audit.md` dahil; `quality-gate.md` ve `ledger.md` hariç) `TBD`,
-  `TODO:`, büyük harfli `PLACEHOLDER`, `FIXME`, `XXX:`, `lorem ipsum`
-  kalmamalı (kod blokları hariç). Küçük harfli "placeholder" tasarım terimi
-  sayılır ve geçer.
+  `site-audit.md` dahil; `quality-gate.md` ve `ledger.md` hariç) `TBD` ve
+  `lorem ipsum` (her harf durumunda) ile büyük harfli şablon belirteçleri
+  `TODO:`, `PLACEHOLDER`, `FIXME`, `XXX:` kalmamalı (kod blokları hariç).
+  Küçük harfli "placeholder" ve "todo:" tasarım/metin sözcüğü sayılır ve
+  geçer.
 - Gate ayrıca `docs/seo-audit.json` (parse edilebilir, `pages` dizisi) ve boş
   olmayan `docs/ledger.md` ister; eksikliği yapısal FAIL'dir. Toplam zorunlu
   girdi: 14 Markdown çıktısı + `seo-audit.json` + `ledger.md`.
@@ -383,6 +387,10 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
   (ör. kök `/` → `/en/` yönlendirmesi ve sayfadaki `/` linki) yeniden denetlenmez,
   yalnızca redirect bulguları mevcut sayfaya eklenir. Böylece yönlendirilen bir
   sitede sahte `title-duplicate` hatası oluşmaz.
+- Bağlantı grafiği redirect takma adlarını son sayfaya katlar: başka bir sayfa
+  eski bir adrese (ör. `/old` → 301 `/new`) bağlantı veriyorsa kenar `/new`
+  sayfasına yazılır. `/new` sahte `orphan-page` almaz; grafikte `/old` gibi
+  denetlenmemiş hayalet düğüm kalmaz ve derinlik doğru hesaplanır.
 - Rapor atomik yazılır (tmp + rename). Hata varsa `1`, kullanım hatasında `2`.
 - Not: script'te tek ağ erişimi (`fetch`) ve iki dosya silme (`unlink`, geçici
   dosya temizliği) var; `validate.mjs` bunları bilgi amaçlı raporlar.
@@ -398,17 +406,21 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
   ise opsiyoneldir (tam token eşleşmesi; `weblog` ≠ `blog`). `Project type:`
   satırı düz veya `- **Project type:** static` gibi süslü olabilir.
 - Dosya var ama başlıklar dışında < 40 karakter içerik varsa "stub" bulgusu.
-- Kod blokları hariç `TBD/TODO:/PLACEHOLDER`, `lorem ipsum/FIXME/XXX:` arar.
-  `PLACEHOLDER` büyük harf token'dır; küçük harfli "placeholder" tasarım
-  sözcüğü geçer. Tarama `docs/` altındaki diğer `.md` dosyalarını da kapsar
+- Kod blokları hariç `TBD` ve `lorem ipsum` her harf durumunda, şablon
+  belirteçleri ise yalnızca büyük harfle aranır: `TODO:`, `PLACEHOLDER`,
+  `FIXME`, `XXX:`. Küçük harfli "placeholder" veya "todo:" düz metin sayılır
+  ve geçer. Tarama `docs/` altındaki diğer `.md` dosyalarını da kapsar
   (`handoffs/`, `runbooks/`, `site-audit.md`); `quality-gate.md` ve `ledger.md`
   hariçtir.
-- `progress.md`'de `blocked/blocked-manual/fail/failed` ve `pending/in progress`
-  statüleri (liste öğesi içi dahil, tablo satırları ve kod blokları hariç) ve
-  işaretsiz checkbox'ları bulgu sayar. Yalnızca `done` ve gerekçeli `skip`
-  yapıyı geçirir.
+- `progress.md`'de yalnızca `done` ve gerekçesi kaydedilmiş `skip` geçer;
+  diğer her değer (liste öğesi içi dahil, tablo satırları ve kod blokları
+  hariç) ve işaretsiz checkbox'lar bulgu sayılır. `skip` için `evidence:`
+  alanı tek başına gerekçe yerine geçmez.
 - Yayın kararını `docs/quality-gate.md` içindeki `Verdict:` satırından okur ve
-  `releaseVerdict` alanına yazar; rapor atomik yazılır (tmp + rename).
+  `releaseVerdict` alanına yazar. Düz ve Markdown süslü biçimler (`**Verdict:**
+  PASS`, `- **Verdict:** PASS`, `Verdict: **PASS**`, `| Verdict | PASS |`)
+  okunur; iki seçeneği birlikte taşıyan doldurulmamış `**Verdict: PASS | FAIL**`
+  şablonu karar sayılmaz. Rapor atomik yazılır (tmp + rename).
 - **Çıkış kodları:** `0` yapı geçti ve kayıtlı yayın PASS'ı var, `1` yapısal
   FAIL veya kayıtlı yayın FAIL'ı, `2` argüman/rapor yazma hatası, `3` yapısal
   PASS ama yayın kararı henüz kaydedilmemiş. `3` bilinçli: yapısal PASS yayın
@@ -428,13 +440,18 @@ Depo öz-denetimi; 12 kontrol çalıştırır:
 6. Dış skill adları doğrulanmış upstream listeleriyle eşleşir
 7. Her script `--check`, `--help` ve üretilen mini site fixture'ında çalışır;
    `--json` sunan script'lerin çıktısı parse edilebilir JSON olmalı. Fixture
-   ayrıca gate regresyonları (liste öğesi içi `status: blocked`, `pending`,
-   `in progress` → exit 1; küçük harfli "placeholder" → exit 3; büyük harf
-   `PLACEHOLDER`, `handoffs/` içi `TBD` → exit 1; `**Project type:** static`
-   muafiyeti → exit 3; kayıtlı `Verdict: PASS` → exit 0) ve geçici bir yerel
-   HTTP sunucusuyla URL-modu audit regresyonları çalıştırır: loopback ve
-   oktallı IP reddi, sitemap tohumlu BFS crawl, robots skip, manuel redirect
-   takibi, kök URL redirect'inde kopya sayfa üretmeme
+   ayrıca gate regresyonları (`blocked`, `pending`, `in progress`, `todo`,
+   `not started`, `wip`, `complete`, `skipped` ve gerekçesiz `skip` → exit 1;
+   `done` ve gerekçeli `skip` → exit 3; küçük harfli "placeholder" ve "todo:" →
+   exit 3; büyük harf `PLACEHOLDER`, `TODO:`, `handoffs/` içi `TBD` → exit 1;
+   `**Project type:** static` muafiyeti → exit 3; `Verdict: PASS` ile süslü
+   biçimleri ve tablo satırı → exit 0; doldurulmamış `PASS | FAIL` şablonu →
+   exit 3 ve `releaseVerdict: null`) ve geçici bir yerel HTTP sunucusuyla
+   URL-modu audit regresyonları çalıştırır: loopback ve oktallı IP reddi,
+   sitemap tohumlu BFS crawl, robots skip, manuel redirect takibi, kök URL
+   redirect'inde kopya sayfa üretmeme, redirect kaynaklı iç bağlantının son
+   sayfaya katlanması (`/old` → 301 `/new`: sahte orphan yok, derinlik 1, `/old`
+   hayalet düğümü yok)
 8. Script'lerin ağ/dosya silme/env/secret erişim yüzeyi listelenir (`node:dns`
    dahil)
 9. `LICENSE` mevcut
@@ -661,3 +678,40 @@ ve tümü beklendiği gibi sonuçlandı.
    audit dosyası (`docs/seo-audit-release.json`) gate çıktılarına eklendi.
 5. **Doğrulama:** `node scripts/validate.mjs` → 12/12 PASS;
    `node scripts/generate-commands.mjs --check` → 17 dosya OK.
+
+---
+
+## 17. 2026-12-28 üçüncü denetim düzeltmeleri
+
+1. **`ledger-rule.md` kurulumu (yüksek):** `skills/shared/ledger-rule.md`
+   `skills/website-master/ledger-rule.md` olarak taşındı. CLI yalnızca beceri
+   klasörlerini kopyaladığı için `shared/` kurulmuyordu ve 10 dosyanın
+   `../shared/ledger-rule.md` göndermesi kırıktı. Artık `website-master`
+   becerisiyle birlikte kuruluyor; göndermeler `../website-master/ledger-rule.md`
+   (website-master içinden `ledger-rule.md`) oldu. Yerel yol kurulumuyla
+   kurulu kopyada kırık gönderme kalmadığı doğrulandı.
+2. **audit.mjs bağlantı grafiği:** Crawl sırasında redirect kaynakları son
+   URL'ye eşleniyor (`alias`), grafik kenarları bu eşlemeyle kuruluyor. `/old`
+   → 301 `/new` bağlantısı olan sitede sahte `orphan-page`, hayalet `/old`
+   düğümü ve yanlış derinlik oluşmuyor. Validate fixture sunucusuna regresyon
+   eklendi.
+3. **gate.mjs yayın kararı:** `**Verdict:** PASS`, `- **Verdict:** PASS`,
+   `Verdict: **PASS**` ve `| Verdict | PASS |` biçimleri okunuyor;
+   doldurulmamış `**Verdict: PASS | FAIL**` şablonu artık karar sayılmıyor
+   (`releaseVerdict: null`, exit 3).
+4. **gate.mjs aşama durumları:** Yalnızca `done` ve gerekçeli `skip` geçer;
+   `todo`, `not started`, `wip`, `complete`, `skipped` ve gerekçesiz `skip`
+   dâhil diğer her değer yapısal FAIL. `skip` için `evidence:` alanı tek başına
+   gerekçe sayılmaz.
+5. **gate.mjs belirteçleri:** `TODO:`, `PLACEHOLDER`, `FIXME`, `XXX:` yalnızca
+   büyük harfle belirteç sayılır; küçük harfli "placeholder" ve "todo:" düz
+   metin geçer. `TBD` ve `lorem ipsum` her harf durumunda aranır. Kural
+   `stages.md` ve `final-quality-gate/SKILL.md` içinde açıkça yazılı.
+6. **Belge ve tutarlılık:** SUMMARY satır sayıları güncellendi;
+   `final-quality-gate/SKILL.md` gate çağrısı agent klasörünü README tablosuna
+   yönlendiriyor; `validate.mjs` artık kullanılmayan `SUPPORT_DIRS` istisnasını
+   taşımıyor.
+7. **Doğrulama:** `node scripts/validate.mjs` → 12/12 PASS;
+   `node scripts/generate-commands.mjs --check` → 17 dosya OK; pinli
+   `skills@1.12.2` ile kurulumda `website-master/ledger-rule.md` mevcut ve
+   kırık gönderme 0.

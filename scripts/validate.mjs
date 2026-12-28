@@ -61,8 +61,6 @@ async function main() {
   }
 
   const LOCAL_SKILLS = ["start", "website-master", "website-intake", "site-audit", "seo", "legal-compliance", "monitoring-maintenance", "final-quality-gate"];
-  // Directories under skills/ that hold shared support files, not skills.
-  const SUPPORT_DIRS = new Set(["shared"]);
 
   // Names read from the upstream repositories' file trees on 2026-11-07.
   const VERIFIED = {
@@ -143,7 +141,6 @@ async function main() {
   } catch (e) {
     skillDirError = `skills/ directory missing or unreadable (${e.code ?? e.message})`;
   }
-  skillDirs = skillDirs.filter((d) => !SUPPORT_DIRS.has(d));
 
   const longFiles = [];
   const fmProblems = [];
@@ -483,6 +480,14 @@ async function main() {
     await writeFile(join(sandbox, "docs", "design.md"), goodDesign + "\n- PLACEHOLDER hero copy\n", "utf8");
     const placeholderMarkerCode = await runGate();
     if (placeholderMarkerCode !== 1) scriptProblems.push(`gate.mjs missed an uppercase PLACEHOLDER marker (exit ${placeholderMarkerCode}, want 1)`);
+    // Lowercase prose ("todo:") is ordinary text; the uppercase template
+    // markers TODO: and FIXME must still fail.
+    await writeFile(join(sandbox, "docs", "design.md"), goodDesign + "\n- todo: optional dark-mode toggle\n", "utf8");
+    const todoWordCode = await runGate();
+    if (todoWordCode !== 3) scriptProblems.push(`gate.mjs failed on lowercase "todo:" prose (exit ${todoWordCode}, want 3)`);
+    await writeFile(join(sandbox, "docs", "design.md"), goodDesign + "\n- TODO: replace hero copy\n", "utf8");
+    const todoMarkerCode = await runGate();
+    if (todoMarkerCode !== 1) scriptProblems.push(`gate.mjs missed an uppercase TODO: marker (exit ${todoMarkerCode}, want 1)`);
     await writeFile(join(sandbox, "docs", "design.md"), goodDesign, "utf8");
 
     // Regression: markers in the rest of docs/ Markdown (handoffs, runbooks) fail.
@@ -495,11 +500,18 @@ async function main() {
     }
     await rm(join(sandbox, "docs", "handoffs"), { recursive: true, force: true });
 
-    // Regression: pending and in-progress stage statuses fail the structure.
-    for (const status of ["pending", "in progress"]) {
+    // Regression: only "done" and "skip" with a recorded reason pass. Any
+    // other value (pending, in progress, todo, wip, complete, a bare skip)
+    // fails the structure.
+    for (const status of ["pending", "in progress", "not started", "todo", "wip", "complete", "skipped", "skip", "skip —"]) {
       await writeFile(join(sandbox, "docs", "progress.md"), `# Progress\n\nProject type: web app\n\n- Stage 1 Planning — status: ${status} — evidence: docs/plan.md\n`, "utf8");
       const statusCode = await runGate();
       if (statusCode !== 1) scriptProblems.push(`gate.mjs missed status: ${status} (exit ${statusCode}, want 1)`);
+    }
+    for (const status of ["done", "skip — reason: not applicable to this site"]) {
+      await writeFile(join(sandbox, "docs", "progress.md"), `# Progress\n\nProject type: web app\n\n- Stage 1 Planning — status: ${status} — evidence: docs/plan.md\n`, "utf8");
+      const statusCode = await runGate();
+      if (statusCode !== 3) scriptProblems.push(`gate.mjs rejected status: ${status} (exit ${statusCode}, want 3)`);
     }
 
     // Regression: a bold "**Project type:** static" line still enables the
@@ -522,6 +534,23 @@ async function main() {
     catch (e) { verdictCode = e.code ?? 1; }
     if (verdictCode !== 0) scriptProblems.push(`gate.mjs did not exit 0 on a recorded release PASS (exit ${verdictCode})`);
 
+    // Regression: Markdown-decorated verdict forms and a table row are read
+    // back as PASS; the unfilled "PASS | FAIL" template is not a verdict.
+    for (const line of ["**Verdict:** PASS", "- **Verdict:** PASS", "Verdict: **PASS**", "| Verdict | PASS |"]) {
+      await writeFile(join(sandbox, "docs", "quality-gate.md"), `# Release Quality Gate\n\n${line}\n`, "utf8");
+      const code = await runGate();
+      const json = await readGateJson();
+      if (code !== 0 || json?.releaseVerdict !== "PASS") {
+        scriptProblems.push(`gate.mjs did not read "${line}" as PASS (exit ${code}, verdict ${json?.releaseVerdict ?? "null"})`);
+      }
+    }
+    await writeFile(join(sandbox, "docs", "quality-gate.md"), "# Release Quality Gate\n\n**Verdict: PASS | FAIL**  (generated <date>, commit <sha>)\n", "utf8");
+    const templateVerdictCode = await runGate();
+    const templateVerdictJson = await readGateJson();
+    if (templateVerdictCode !== 3 || templateVerdictJson?.releaseVerdict !== null) {
+      scriptProblems.push(`gate.mjs treated the unfilled PASS | FAIL template as a verdict (exit ${templateVerdictCode}, verdict ${templateVerdictJson?.releaseVerdict ?? "null"})`);
+    }
+
     // URL-mode regression on a throwaway local server: SSRF refusals,
     // sitemap-seeded breadth-first crawl, robots skip, and manual redirect
     // following, without touching the public network.
@@ -536,9 +565,10 @@ async function main() {
     // that link re-reaches /home/: it must fold into the existing entry, not
     // audit the page twice (a duplicate entry raises a false title-duplicate).
     const routes = {
-      "/home/": urlPage("home", `<a href="/">Home</a> <nav><a href="/nav-only">Nav</a></nav> <a href="/a">A</a> <a href=/b>B unquoted</a> <a href="/redir">Redirect</a> <a href="/hop1">Hop</a> <a href="/temp">Temp</a> <a href="/noindexed">Noindex</a> <a href="/xrobots">XRobots</a>`),
+      "/home/": urlPage("home", `<a href="/">Home</a> <nav><a href="/nav-only">Nav</a></nav> <a href="/a">A</a> <a href=/b>B unquoted</a> <a href="/redir">Redirect</a> <a href="/hop1">Hop</a> <a href="/temp">Temp</a> <a href="/old">Old</a> <a href="/noindexed">Noindex</a> <a href="/xrobots">XRobots</a>`),
       "/a": urlPage("a", `<a href="/deep">Deep</a>`),
       "/b": urlPage("b"),
+      "/new": urlPage("new"),
       "/deep": urlPage("deep"),
       "/nav-only": urlPage("nav-only"),
       "/sitemap-only": urlPage("sitemap-only"),
@@ -555,6 +585,7 @@ async function main() {
       if (path === "/hop1") { res.writeHead(301, { location: "/hop2" }); res.end(); return; }
       if (path === "/hop2") { res.writeHead(302, { location: "/b" }); res.end(); return; }
       if (path === "/temp") { res.writeHead(302, { location: "/b" }); res.end(); return; }
+      if (path === "/old") { res.writeHead(301, { location: "/new" }); res.end(); return; }
       if (path === "/xrobots") {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" });
         res.end(routes[path]);
@@ -610,6 +641,16 @@ async function main() {
         && graph.navOnlyPages.includes("/nav-only")
         && graph.deepPages.length === 0;
       if (!graphOk) { urlMode = "FAIL"; scriptProblems.push("audit.mjs url-mode link-graph regression failed (orphan/inbound/contextual/nav-only/depth checks)"); }
+      // Redirect-source links resolve to the final audited page: the home
+      // page links to /old (301 -> /new), so /new has an inbound edge at depth
+      // 1 and no ghost "/old" node or false orphan is reported.
+      const aliasGraphOk = graph
+        && (graph.inbound["/new"] ?? 0) >= 1
+        && graph.depth["/new"] === 1
+        && graph.inbound["/old"] === undefined
+        && !graph.orphans.includes("/new")
+        && !(crawl.json?.site?.errors || []).some((e) => e.rule === "orphan-page" && /\/new\b/.test(e.detail));
+      if (!aliasGraphOk) { urlMode = "FAIL"; scriptProblems.push("audit.mjs did not resolve a link to a redirect source onto its final page in the link graph"); }
       // Noindex regression: the audit marks the page and lists it site-wide.
       const noindexOk = crawl.json?.site?.noindexPages?.some((u) => u.endsWith("/noindexed"));
       if (!noindexOk) { urlMode = "FAIL"; scriptProblems.push("audit.mjs did not list a noindex page in site.noindexPages"); }

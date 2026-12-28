@@ -576,6 +576,22 @@ async function runUrl(base) {
   // audited; re-auditing it would report the same page twice and raise false
   // duplicate-title errors.
   const visitedFinal = new Set([pageKey(new URL(startUrl))]);
+  // Redirect source key -> final audited key. The page list stores pages under
+  // their final URL, so the link graph must resolve link targets through the
+  // same redirects; otherwise an internal link to a 301 source counts as an
+  // inbound edge on a page that was never audited and the final page looks
+  // orphaned.
+  const alias = new Map();
+  const resolveKey = (key) => {
+    let current = key;
+    for (let i = 0; i < 10 && alias.has(current) && alias.get(current) !== current; i += 1) current = alias.get(current);
+    return current;
+  };
+  try {
+    const requestedHomeKey = pageKey(new URL(base));
+    const finalHomeKey = pageKey(new URL(startUrl));
+    if (requestedHomeKey !== finalHomeKey) alias.set(requestedHomeKey, finalHomeKey);
+  } catch { /* unparseable base: already rejected by fetch */ }
   const queue = [];
   const edges = [];
   const isAssetPath = (pathname) => /\.(css|js|png|jpe?g|svg|webp|avif|ico|pdf|zip|xml|txt)$/i.test(pathname);
@@ -662,6 +678,7 @@ async function runUrl(base) {
       const finalUrl = res.url || item.url;
       let finalKey = null;
       try { finalKey = pageKey(new URL(finalUrl, startUrl)); } catch { finalKey = null; }
+      if (finalKey && finalKey !== item.key) alias.set(item.key, finalKey);
       if (finalKey && visitedFinal.has(finalKey)) {
         // Same final page as one already audited: keep the redirect findings
         // (multi-hop, temporary redirect) on that entry instead of counting
@@ -705,11 +722,15 @@ async function runUrl(base) {
   const contextualInbound = {};
   const adjacency = new Map();
   for (const e of edges) {
-    if (!adjacency.has(e.from)) adjacency.set(e.from, []);
-    adjacency.get(e.from).push(e.to);
-    if (e.from === e.to) continue;
-    inbound[e.to] = (inbound[e.to] || 0) + 1;
-    if (e.contextual) contextualInbound[e.to] = (contextualInbound[e.to] || 0) + 1;
+    // Endpoints are redirect sources until the crawl follows them; fold both
+    // ends onto the final audited key so the graph matches the page list.
+    const from = resolveKey(e.from);
+    const to = resolveKey(e.to);
+    if (!adjacency.has(from)) adjacency.set(from, []);
+    adjacency.get(from).push(to);
+    if (from === to) continue;
+    inbound[to] = (inbound[to] || 0) + 1;
+    if (e.contextual) contextualInbound[to] = (contextualInbound[to] || 0) + 1;
   }
   const depth = { [homeKey]: 0 };
   const bfs = [homeKey];

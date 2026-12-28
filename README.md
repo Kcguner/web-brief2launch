@@ -206,7 +206,7 @@ superpowers version this set references.
 | `skills/legal-compliance/` | Privacy, cookies, KVKK/GDPR, terms (not legal advice) |
 | `skills/monitoring-maintenance/` | Analytics, errors, uptime, maintenance calendar, Search Console launch baseline |
 | `skills/final-quality-gate/` | Release gate: one PASS/FAIL report from every output; requires a fresh SEO audit artifact and the shared ledger |
-| `skills/shared/ledger-rule.md` | Shared rules for all 13 stages: failure/lesson ledger and safe-work rules (branch before bulk edits, approval before deploy) |
+| `skills/website-master/ledger-rule.md` | Shared rules for all 13 stages: failure/lesson ledger and safe-work rules (branch before bulk edits, approval before deploy) |
 | `skills/*/checklist.md` | Full per-skill checklists, loaded on demand |
 | `skills/website-master/scripts/bootstrap.mjs` | Fixed, pinned dependency installer used on first run |
 | `scripts/validate.mjs` | Repository self-check: frontmatter, line limits, links |

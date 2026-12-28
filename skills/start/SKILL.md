@@ -18,7 +18,7 @@ wins, and `../website-master/stages.md` wins over both on stage order.
 
 Supporting files: `../website-master/SKILL.md` (orchestrator contract),
 `../website-master/stages.md` (stage map, depth by project type, progress
-format, priority rules), `../shared/ledger-rule.md` (ledger and safe work).
+format, priority rules), `../website-master/ledger-rule.md` (ledger and safe work).
 
 ## Inputs
 
@@ -38,7 +38,7 @@ format, priority rules), `../shared/ledger-rule.md` (ledger and safe work).
    pinned commands, and ask for approval before installing. Without approval,
    continue and record which stages run in limited mode.
 3. Create `docs/ledger.md` if absent, using the line format in
-   `../shared/ledger-rule.md`. A clean stage still writes one `no failures` line.
+   `../website-master/ledger-rule.md`. A clean stage still writes one `no failures` line.
 4. Create `docs/progress.md` with `Project type: <type>` and the per-stage depth
    column the type maps to. Formats are in `../website-master/stages.md`.
 5. Announce the plan: the stage list, the depth per stage, and the approval

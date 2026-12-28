@@ -151,4 +151,4 @@ Supporting files: `checklist.md` (full audit list), `reference.md` (snippets),
   rendering as a finding, save the raw and rendered artifacts, and re-run
   against a rendered snapshot. Do not ship a CSR-only indexable route without
   SSR, SSG, or prerendering.
-- Record failures and lessons in `docs/ledger.md` per `../shared/ledger-rule.md`.
+- Record failures and lessons in `docs/ledger.md` per `../website-master/ledger-rule.md`.

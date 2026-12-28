@@ -28,7 +28,7 @@ own machine-readable output, not an input.
   `docs/performance-report.md`, `docs/security-report.md`
 - `docs/legal-review.md`, `docs/test-report.md`, `docs/deployment.md`,
   `docs/monitoring.md`
-- `docs/ledger.md` (shared failure/lesson log per `../shared/ledger-rule.md`)
+- `docs/ledger.md` (shared failure/lesson log per `../website-master/ledger-rule.md`)
 
 Other inputs: the staging or production URL, deploy access, and a runnable
 terminal. A missing capability alone downgrades the affected rows to
@@ -41,16 +41,20 @@ Every item there must still be resolved or accepted in writing before release.
 
 1. Run the structural check from the user's project with
    `node <skill-folder>/scripts/gate.mjs --docs ./docs --out docs/quality-gate.json`.
-   Installed skills live under `.agents/skills/<name>/`, so `<skill-folder>` is
-   `.agents/skills/final-quality-gate` (or this folder in a clone). It reports
-   missing files, empty templates, and unresolved markers across `docs/**/*.md`
-   (except `quality-gate.md` and `ledger.md`); a `status: pending` or
-   `status: in progress` stage also fails the structure. Exit codes: `1`
+   `<skill-folder>` is the installed `final-quality-gate` skill folder for
+   your agent (`.agents/skills/final-quality-gate` for most agents; the README
+   compatibility table lists the other paths, or use this folder in a clone).
+   It reports missing files, empty templates, and unresolved
+   markers across `docs/**/*.md` (except `quality-gate.md` and `ledger.md`);
+   any stage status other than `done` or `skip` with a recorded reason fails
+   the structure. Exit codes: `1`
    structural FAIL or a recorded release FAIL; `2` usage or write error; `3`
    structural PASS but no release verdict recorded yet — continue with the
    checklist below before publishing. After step 8 writes the verdict into
-   `docs/quality-gate.md`, re-run the script: it reads the `Verdict:` line back
-   into `quality-gate.json` and exits `0` on a recorded PASS.
+   `docs/quality-gate.md`, replace `PASS | FAIL` in the template with the one
+   verdict and re-run the script: it reads the `Verdict:` line back into
+   `quality-gate.json` and exits `0` on a recorded PASS. An unfilled
+   `PASS | FAIL` template is not a recorded verdict.
 2. Load `checklist.md`. Walk every item in order. Record one of:
    `pass`, `fail`, `manual-required`, `accepted-risk`.
 3. Verify evidence, not prose. For each item, open the referenced report and
@@ -172,5 +176,5 @@ Report structure:
   Ask for one authoritative re-check.
 - This file was modified to make a failing site pass: that is a process
   violation. Report it and restore the criteria from version control.
-- Record failures and lessons in `docs/ledger.md` per `../shared/ledger-rule.md`.
+- Record failures and lessons in `docs/ledger.md` per `../website-master/ledger-rule.md`.
   A missing ledger entry for a known failed gate is a process gap worth noting.

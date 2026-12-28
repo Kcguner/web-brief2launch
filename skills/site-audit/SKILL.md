@@ -26,7 +26,7 @@ reimplements their rules and never modifies project source files.
 1. **Confirm the target.** Record the repository path, URL, and audit mode
    (url, dir, or both) in the report header. Write only under `docs/`; treat
    every project source file as read-only. Create `docs/ledger.md` per
-   `../shared/ledger-rule.md` before starting.
+   `../website-master/ledger-rule.md` before starting.
 2. **Identify the stack and build output.** Read `package.json` scripts and
    framework config. Repository-only target with no built HTML: run the
    project's own build command (build artifacts are the only allowed side
@@ -102,4 +102,4 @@ reimplements their rules and never modifies project source files.
   Do not report a false pass.
 - No terminal: give the user the exact commands and mark the affected
   checks `blocked-manual`.
-- Record failures and lessons in `docs/ledger.md` per `../shared/ledger-rule.md`.
+- Record failures and lessons in `docs/ledger.md` per `../website-master/ledger-rule.md`.
