@@ -107,13 +107,13 @@ Skill: external `writing-plans`, supported by
 Output: `docs/plan.md` with phases, tasks, responsible role, dependencies, files
 to touch, and a measurable completion criterion per task.
 Gate: every task has an owner role, a file target, and a verifiable criterion;
-the user approved the plan.
+the Stage 6 SEO audit task is listed (command, zero errors); plan approved.
 
 ### Phase 2 — Phased delegation
 
 Skills: external `subagent-driven-development` and
-`dispatching-parallel-agents` when the agent supports subagents. Otherwise the
-same agent takes each role in sequence.
+`dispatching-parallel-agents` when subagents exist; otherwise one agent takes
+each role in sequence.
 Rules:
 - One writer per file. Parallel agents never edit the same file.
 - Each phase writes `docs/handoffs/<phase>-task.md` and
@@ -131,15 +131,14 @@ Rules:
 ### Phase 3 — Hardening
 
 Skills: `../seo/SKILL.md`, external `performance-optimization`,
-external `security-and-hardening`, `../legal-compliance/SKILL.md`.
+`security-and-hardening`, `../legal-compliance/SKILL.md`.
 Gate: each skill's own completion criteria plus its own output file.
 
 ### Phase 4 — Verification
 
-Skills: external `browser-testing-with-devtools`, external
-`test-driven-development` for regression cases. Stage 10 flows (404/500, forms,
-mobile) are defined in `stages.md` and `../final-quality-gate/checklist.md` §6.
-Gate: all listed flows pass on staging; no open blocker.
+Skills: external `browser-testing-with-devtools` and `test-driven-development`
+for regression cases. Stage 10 flows (404/500, forms, mobile) are in `stages.md`
+and `../final-quality-gate/checklist.md` §6; gate: all listed flows pass on staging.
 
 ### Phase 5 — Release
 
@@ -150,8 +149,8 @@ Gate: PASS report plus user approval.
 ### Phase 6 — Operate
 
 Skill: `../monitoring-maintenance/SKILL.md`.
-Gate: analytics, error tracking, uptime checks, and a monthly maintenance
-calendar exist and are owned.
+Gate: analytics, error tracking, uptime, and a monthly calendar are owned; a
+test alert, dated restore test, and search baseline are in `docs/monitoring.md`.
 
 ## Checklist
 

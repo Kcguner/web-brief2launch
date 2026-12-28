@@ -43,7 +43,9 @@ Every item there must still be resolved or accepted in writing before release.
    `node <skill-folder>/scripts/gate.mjs --docs ./docs --out docs/quality-gate.json`.
    Installed skills live under `.agents/skills/<name>/`, so `<skill-folder>` is
    `.agents/skills/final-quality-gate` (or this folder in a clone). It reports
-   missing files, empty templates, and unresolved markers. Exit codes: `1`
+   missing files, empty templates, and unresolved markers across `docs/**/*.md`
+   (except `quality-gate.md` and `ledger.md`); a `status: pending` or
+   `status: in progress` stage also fails the structure. Exit codes: `1`
    structural FAIL or a recorded release FAIL; `2` usage or write error; `3`
    structural PASS but no release verdict recorded yet — continue with the
    checklist below before publishing. After step 8 writes the verdict into
@@ -132,6 +134,8 @@ High-level gate items. The full list is in `checklist.md`.
 
 - `docs/quality-gate.md` — the single release report
 - `docs/quality-gate.json` — structured results
+- `docs/seo-audit-release.json` — fresh release-candidate audit from step 4
+  (evidence only; `gate.mjs` checks the Stage 6 `docs/seo-audit.json`)
 - A blocker list handed back to the orchestrator when the verdict is FAIL
 
 Report structure:

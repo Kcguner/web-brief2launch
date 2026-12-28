@@ -13,8 +13,10 @@ stages 0 to 12 by opening the owning skill and enforcing each gate.
 For read-only audits of an existing site or repository, use site-audit.
 
 If skills are not auto-loaded, read the installed `website-master/SKILL.md`
-first (`skills/website-master/SKILL.md` in a clone, `.agents/skills/website-master/SKILL.md`
-after a CLI install), then the stage skill named by the orchestrator.
+first (`skills/website-master/SKILL.md` in a clone, then the skills directory for
+your agent in the README compatibility table after a CLI install: `.agents/skills/`
+for most agents, `.claude/skills/` for Claude Code), then the stage skill named
+by the orchestrator.
 
 ## What is inside
 
@@ -73,8 +75,9 @@ install commands and the verified skill folder names.
 The first website request in a project starts with one dependency check:
 
 1. Run `node <skill-folder>/scripts/bootstrap.mjs` with the working directory set
-   to the target project; cwd determines install scope. It only reports; it
-   installs nothing.
+   to the target project; cwd determines install scope. `<skill-folder>` is the
+   installed skill directory for the agent (see the README compatibility table).
+   It only reports; it installs nothing.
 2. Show the user the missing packages, the pinned commits, and the exact
    commands. Ask for approval.
 3. On approval, run the same script with `--yes`. It installs only the fixed list

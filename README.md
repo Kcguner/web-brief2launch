@@ -68,7 +68,7 @@ project skills directory, then invoke `/webmaster` (Kimi Code CLI:
 |---------|---------------------|--------------------------|
 | DeepSeek Harness | `commands/harness-skills/deepseek-harness/webmaster/` | `.dsh/skills/` or `.agents/skills/` |
 | Qwen Code | `commands/harness-skills/qwen-code/webmaster/` | `.qwen/skills/` |
-| Kimi Code CLI | `commands/harness-skills/kimi-code-cli/webmaster/` | `.kimi-code/skills/` |
+| Kimi Code CLI | `commands/harness-skills/kimi-code-cli/webmaster/` | `.agents/skills/` |
 | MiniMax Code | `commands/harness-skills/minimax-code/webmaster/` | `.minimax/skills/` |
 | Grok Build | `commands/harness-skills/grok-build/webmaster/` | `.grok/skills/` |
 | Kiro CLI | `commands/harness-skills/kiro-cli/webmaster/` | `.kiro/skills/` |
@@ -78,14 +78,16 @@ project skills directory, then invoke `/webmaster` (Kimi Code CLI:
 | OpenHands | `commands/harness-skills/openhands/webmaster/` | `.openhands/skills/` |
 
 DeepSeek Harness has no dedicated skills CLI id. The command passes
-`-a universal`, which installs into `.agents/skills/`; DSH reads that directory
-natively.
+`-a universal`, which installs into `.agents/skills/` for project scope; DSH
+reads that directory natively. Global scope writes to the shared
+`~/.agents/skills/`, verified with the pinned CLI.
 
 In the target project, run `/webmaster` (Codex: `/presets`, slot `1`). It
 installs this skill set, runs the pinned bootstrap with approval for this
-one-shot setup, adds the project entry pointer for project scope, and reports
-the verification output. The optional `impeccable` pack is never installed by
-this command.
+one-shot setup, and reports the verification output. For project scope it asks
+before editing a project instruction file to add the two routing lines, or
+creates `AGENTS.md` with them when no instruction file exists. The optional
+`impeccable` pack is never installed by this command.
 
 After editing `commands/webmaster.md`, regenerate the command files with
 `node scripts/generate-commands.mjs`. Use `node scripts/generate-commands.mjs
@@ -104,9 +106,12 @@ node <skill-folder>/scripts/bootstrap.mjs --yes --global       # only when the u
 node <skill-folder>/scripts/bootstrap.mjs --yes --agent opencode   # when detection is ambiguous
 ```
 
-Installed skills live under `.agents/skills/<name>/`, so `<skill-folder>` is
-`.agents/skills/website-master` for a project install, or `~/.config/opencode/skills/website-master`
-and similar for a global install.
+Installed skills live in the skills directory for the target agent from the
+compatibility table: `.agents/skills/<name>/` for most agents, `.claude/skills/`
+for Claude Code, and `.continue/skills/` for Continue. So `<skill-folder>` is
+`.agents/skills/website-master` for a project install with OpenCode, or the
+matching global directory (for example `~/.agents/skills/website-master`) for a
+global install.
 
 - It installs only the packages written in that file. It accepts no package
   source argument, no URL, and no environment override.
@@ -127,6 +132,9 @@ and similar for a global install.
   argument each. No wildcard.
 - It runs one `npx skills add <repo>@<commit> -a <agent> -y --skill <name> ...`
   command per missing package, and prints each command before running it.
+- The skills CLI itself is pinned too (`skills@1.12.2`), so its flags and
+  target directories cannot change between runs. Agent directories in the
+  bootstrap were checked against that pinned CLI.
 - It never edits agent configuration, never installs hooks, and never installs
   optional packages.
 - Detection looks for each agent's configuration directory, not the shared
@@ -250,7 +258,7 @@ addyosmani/agent-skills (frontend, API design, performance, security,
 testing, CI/CD, launch, observability):
 
 ```bash
-npx skills add addyosmani/agent-skills            # all 25 skills
+npx skills add addyosmani/agent-skills            # all skills (25 at the pinned tag)
 npx skills add addyosmani/agent-skills --skill frontend-ui-engineering
 ```
 
@@ -306,31 +314,34 @@ reading order there.
 
 ## Compatibility
 
-Skill paths and `--agent` ids below were checked against the
-[skills CLI supported-agents table](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
-on 2026-11-21. Installation was exercised only for OpenCode, so other rows
-still say "not tested". Several agents share the project directory
-`.agents/skills/`; the CLI links it into the agent-specific location.
+Skill paths and `--agent` ids below were checked against the pinned skills CLI
+(`skills@1.12.2`, released 2026-12-22) and its
+[supported-agents table](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
+on 2026-12-28, including a real global install with the pinned CLI. Installation
+was exercised only for OpenCode (project scope, bootstrap with the pinned CLI),
+so other rows still say "not tested". Every agent except Claude Code and
+Continue shares the project directory `.agents/skills/` and the global
+directory `~/.agents/skills/`.
 
 | Agent | `--agent` id | Project path | Global path | Tested |
 |-------|--------------|--------------|-------------|--------|
 | Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` | not tested |
-| OpenCode | `opencode` | `.agents/skills/` | `~/.config/opencode/skills/` | tested 2026-11-21 |
+| OpenCode | `opencode` | `.agents/skills/` | `~/.agents/skills/` | tested 2026-12-28 |
 | Codex | `codex` | `.agents/skills/` | `~/.agents/skills/` | not tested |
-| Cursor | `cursor` | `.agents/skills/` | `~/.cursor/skills/` | not tested |
-| GitHub Copilot | `github-copilot` | `.agents/skills/` | `~/.copilot/skills/` | not tested |
-| Windsurf | `windsurf` | `.windsurf/skills/` | `~/.codeium/windsurf/skills/` | not tested |
-| Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.gemini/skills/` | not tested |
+| Cursor | `cursor` | `.agents/skills/` | `~/.agents/skills/` | not tested |
+| GitHub Copilot | `github-copilot` | `.agents/skills/` | `~/.agents/skills/` | not tested |
+| Windsurf | `windsurf` | `.agents/skills/` | `~/.agents/skills/` | not tested |
+| Gemini CLI | `gemini-cli` | `.agents/skills/` | `~/.agents/skills/` | not tested |
 | DeepSeek Harness | `universal` | `.agents/skills/` | `~/.agents/skills/` | not tested |
-| Qwen Code | `qwen-code` | `.qwen/skills/` | `~/.qwen/skills/` | not tested |
+| Qwen Code | `qwen-code` | `.agents/skills/` | `~/.agents/skills/` | not tested |
 | Kimi Code CLI | `kimi-code-cli` | `.agents/skills/` | `~/.agents/skills/` | not tested |
-| MiniMax Code | `minimax-code` | `.minimax/skills/` | `~/.minimax/skills/` | not tested |
-| Grok Build | `grok` | `.grok/skills/` | `~/.grok/skills/` | not tested |
-| Kiro CLI | `kiro-cli` | `.kiro/skills/` | `~/.kiro/skills/` | not tested |
+| MiniMax Code | `minimax-code` | `.agents/skills/` | `~/.agents/skills/` | not tested |
+| Grok Build | `grok` | `.agents/skills/` | `~/.agents/skills/` | not tested |
+| Kiro CLI | `kiro-cli` | `.agents/skills/` | `~/.agents/skills/` | not tested |
 | Cline | `cline` | `.agents/skills/` | `~/.agents/skills/` | not tested |
-| Roo Code | `roo` | `.roo/skills/` | `~/.roo/skills/` | not tested |
+| Roo Code | `roo` | `.agents/skills/` | `~/.agents/skills/` | not tested |
 | Continue | `continue` | `.continue/skills/` | `~/.continue/skills/` | not tested |
-| OpenHands | `openhands` | `.openhands/skills/` | `~/.openhands/skills/` | not tested |
+| OpenHands | `openhands` | `.agents/skills/` | `~/.agents/skills/` | not tested |
 | Generic / other | n/a | `AGENTS.md` at repo root | n/a | not tested |
 
 Anything marked "not tested" should be treated as a starting point: check your

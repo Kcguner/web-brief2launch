@@ -566,10 +566,16 @@ async function runUrl(base) {
   }
 
   const homeEntry = auditHtml(home.text, startUrl, home.status, home.xRobots);
+  if (home.url && home.url !== base) homeEntry.requestedUrl = base;
   if (home.truncated) homeEntry.truncated = true;
   recordRedirects(homeEntry, home.redirects);
 
   const seen = new Set([pageKey(new URL(startUrl))]);
+  // Final URLs already audited. A link to a redirect source (for example "/"
+  // when the home page lives at "/en/") resolves to a page that was already
+  // audited; re-auditing it would report the same page twice and raise false
+  // duplicate-title errors.
+  const visitedFinal = new Set([pageKey(new URL(startUrl))]);
   const queue = [];
   const edges = [];
   const isAssetPath = (pathname) => /\.(css|js|png|jpe?g|svg|webp|avif|ico|pdf|zip|xml|txt)$/i.test(pathname);
@@ -647,22 +653,41 @@ async function runUrl(base) {
     });
 
     for (const { item, res, error } of fetched) {
-      audited += 1;
       if (error) {
+        audited += 1;
         results.pages.push({ url: item.url, status: null, findings: [{ level: "error", rule: "fetch-failed", detail: error.message }] });
         results.errors++;
         continue;
       }
+      const finalUrl = res.url || item.url;
+      let finalKey = null;
+      try { finalKey = pageKey(new URL(finalUrl, startUrl)); } catch { finalKey = null; }
+      if (finalKey && visitedFinal.has(finalKey)) {
+        // Same final page as one already audited: keep the redirect findings
+        // (multi-hop, temporary redirect) on that entry instead of counting
+        // the page twice.
+        const existing = results.pages.find((p) => {
+          try { return pageKey(new URL(p.url, startUrl)) === finalKey; } catch { return false; }
+        });
+        if (existing) {
+          if (!existing.requestedUrl) existing.requestedUrl = item.url;
+          recordRedirects(existing, res.redirects);
+        }
+        seen.add(finalKey);
+        continue;
+      }
+      audited += 1;
+      if (finalKey) { visitedFinal.add(finalKey); seen.add(finalKey); }
       if (res.skipped) {
-        results.pages.push({ url: res.url || item.url, status: res.status, findings: [], skipped: `content-type: ${res.contentType || "unknown"}` });
+        results.pages.push({ url: finalUrl, status: res.status, findings: [], skipped: `content-type: ${res.contentType || "unknown"}` });
         results.site.skipped = (results.site.skipped || 0) + 1;
         continue;
       }
-      const entry = auditHtml(res.text, res.url || item.url, res.status, res.xRobots);
+      const entry = auditHtml(res.text, finalUrl, res.status, res.xRobots);
       if (res.url && res.url !== item.url) entry.requestedUrl = item.url;
       if (res.truncated) entry.truncated = true;
       recordRedirects(entry, res.redirects);
-      extractLinks(res.text, res.url || item.url);
+      extractLinks(res.text, finalUrl);
     }
   }
   if (robotsSkipped > 0) results.site.robotsSkipped = robotsSkipped;

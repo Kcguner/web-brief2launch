@@ -12,8 +12,8 @@
 // structure passes but no release verdict is recorded yet, 0 when structure
 // passes and quality-gate.md records a release PASS (see --help).
 
-import { readFile, writeFile, mkdir, rename, unlink } from "node:fs/promises";
-import { join, resolve, dirname } from "node:path";
+import { readFile, writeFile, readdir, mkdir, rename, unlink } from "node:fs/promises";
+import { join, resolve, dirname, relative, sep } from "node:path";
 
 const args = process.argv.slice(2);
 // get returns undefined when the flag is absent, and exits 2 when the flag has
@@ -42,8 +42,10 @@ path relative to the skill. On a default install the skill folder is
 .agents/skills/final-quality-gate.
 
 Checks that every required stage output exists, is non-trivial, and has no
-unresolved markers. Honours optional outputs for static project types when
-progress.md records the project type. Writes JSON with structuralVerdict and
+unresolved markers. Markers are also scanned in the other Markdown files under
+docs/ (handoffs, runbooks, site-audit.md), except quality-gate.md and ledger.md.
+Honours optional outputs for static project types when progress.md records the
+project type. Writes JSON with structuralVerdict and
 releaseVerdict (read from the Verdict line of docs/quality-gate.md, null until
 the manual checklist is walked and the report written).
 Exit codes:
@@ -77,7 +79,9 @@ const required = [
 const unresolvedMarkers = [
   { re: /(?<![A-Za-z0-9])TBD(?![A-Za-z0-9])/i, label: "TBD" },
   { re: /TODO:/i, label: "TODO:" },
-  { re: /PLACEHOLDER/i, label: "PLACEHOLDER" },
+  // Uppercase token only: "placeholder" is ordinary UI and design vocabulary
+  // ("form field placeholder"), while "PLACEHOLDER" is a template marker.
+  { re: /(?<![A-Za-z0-9])PLACEHOLDER(?![A-Za-z0-9])/, label: "PLACEHOLDER" },
   { re: /lorem ipsum/i, label: "lorem ipsum" },
   { re: /FIXME/i, label: "FIXME" },
   { re: /XXX:/i, label: "XXX:" },
@@ -122,8 +126,10 @@ const matchesProjectType = (value, keywords) => {
 let projectType = "";
 try {
   const progress = await readFile(join(docsDir, "progress.md"), "utf8");
-  const m = progress.match(/project type\s*[:|]\s*([^\n|]+)/i);
-  if (m) projectType = m[1].trim().toLowerCase();
+  // Accept plain and Markdown-decorated forms: "Project type: static",
+  // "- **Project type:** static", "| Project type | static |".
+  const m = progress.match(/\bproject type\b[*_]*\s*[:|]\s*[*_]*\s*([^\n|]+)/i);
+  if (m) projectType = m[1].replace(/[*_`]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 } catch { /* handled by the required loop */ }
 
 const report = {
@@ -196,22 +202,64 @@ for (const [file, stage, optionalFor] of required) {
   for (const f of entry.findings) report.unresolved.push({ file, detail: f });
 }
 
+// Unresolved markers in the rest of docs/ (handoffs, runbooks, site-audit.md
+// and any other Markdown file). quality-gate.md records findings that may quote
+// a marker, and ledger.md quotes errors verbatim, so those two are not scanned.
+// Files already covered by the required list are skipped here.
+const extraDocsUnresolved = [];
+try {
+  const requiredNames = new Set(required.map(([file]) => file));
+  const relOf = (p) => relative(docsDir, p).split(sep).join("/");
+  const walkDocs = async (dir) => {
+    const out = [];
+    let entries;
+    try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+    for (const entry of entries) {
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...await walkDocs(p));
+      else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) out.push(p);
+    }
+    return out;
+  };
+  for (const path of await walkDocs(docsDir)) {
+    const rel = relOf(path);
+    if (!rel.includes("/") && requiredNames.has(rel)) continue;
+    if (rel === "quality-gate.md" || rel === "ledger.md") continue;
+    let text;
+    try { text = await readFile(path, "utf8"); } catch { continue; }
+    for (const { line, text: lineText } of linesOutsideFences(text)) {
+      for (const { re, label } of unresolvedMarkers) {
+        if (re.test(lineText)) extraDocsUnresolved.push({ file: rel, detail: `unresolved marker "${label}" at line ${line}` });
+      }
+    }
+  }
+} catch { /* best effort: required files already reported */ }
+report.unresolved.push(...extraDocsUnresolved);
+
 // The gate must not report PASS for a missing manifest.
 try {
   const progress = await readFile(join(docsDir, "progress.md"), "utf8");
   const failing = new Set(["blocked", "blocked-manual", "fail", "failed"]);
+  const unfinished = new Set(["pending", "in progress"]);
   const badStatuses = [];
+  const openStatuses = [];
   const notDone = [];
   // Status may start the line or sit inside a list item, as in the stages.md
   // example ("- Stage 6 SEO — status: blocked"). Table rows and fenced code
-  // are documentation, not stage records.
+  // are documentation, not stage records. "in progress" is two words, so the
+  // value pattern matches it before the single-word fallback.
   for (const { text: lineText } of linesOutsideFences(progress)) {
     if (/^\s*\|/.test(lineText)) continue;
-    const m = lineText.match(/\bstatus\s*:\s*([^\s|#]+)/i);
-    if (m && failing.has(m[1].toLowerCase())) badStatuses.push(m[1]);
+    const m = lineText.match(/\bstatus\s*:\s*(in\s+progress|blocked-manual|[a-z][a-z-]*)/i);
+    if (m) {
+      const value = m[1].toLowerCase().replace(/\s+/g, " ");
+      if (failing.has(value)) badStatuses.push(value);
+      else if (unfinished.has(value)) openStatuses.push(value);
+    }
     if (/^\s*(?:[-*+]|\d+\.)\s*\[ \]/.test(lineText)) notDone.push(lineText);
   }
   if (badStatuses.length) report.unresolved.push({ file: "progress.md", detail: `${badStatuses.length} blocked/failed stage markers` });
+  if (openStatuses.length) report.unresolved.push({ file: "progress.md", detail: `${openStatuses.length} pending/in-progress stage markers` });
   if (notDone.length) report.unresolved.push({ file: "progress.md", detail: `${notDone.length} unchecked items` });
 } catch { /* already reported as missing */ }
 

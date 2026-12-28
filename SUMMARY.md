@@ -3,6 +3,8 @@
 > Bu dosya, deponun 2026-11-11 tarihindeki hâlinin tam taramasıdır.
 > Kaynak dosyalar değişirse bu özet de güncellenmelidir.
 > 2026-11-16: tam denetim yapıldı ve tüm bulgular düzeltildi (§15).
+> 2026-12-28: ikinci denetim; sayılar, komutlar ve script davranışları bu
+> tarihteki ağaca göre güncellendi (§16).
 
 ## 1. Kısa özet
 
@@ -13,12 +15,11 @@ isteğe bağlı Node.js (>= 18) yardımcı script'leri vardır.
 
 - **Sürüm:** 0.1.0
 - **Lisans:** MIT — Copyright (c) 2026 Kaan Can Güner
-- **Boyut:** ~876 KB, 23 dosya (`.git` hariç), 16 Markdown dosyası
-- **Yerel klasör adı:** `webmaster-skill`
-- **README'deki ürün adı / kurulum kaynağı:** `web-brief2launch` (`Kcguner/web-brief2launch`)
+- **Boyut:** 50 dosya (`.git` hariç), 36 Markdown dosyası, 6 `.mjs` script'i
+- **Kurulum kaynağı:** `web-brief2launch` (`Kcguner/web-brief2launch`)
 - **Kendi doğrulaması:** `node scripts/validate.mjs` → **12/12 PASS**
 
-Temel fikir: altı yerel skill ile 13 aşamalı bir iş akışı yönetmek; mühendislik
+Temel fikir: sekiz yerel skill ile 13 aşamalı bir iş akışı yönetmek; mühendislik
 aşamalarını (planlama, UI/UX, frontend, backend, performans, güvenlik, test,
 deploy) kopyalamak yerine üç dış skill paketine devretmek ve hiçbir şeyi kanıtsız
 "tamam" saymamak.
@@ -50,37 +51,43 @@ deploy) kopyalamak yerine üç dış skill paketine devretmek ve hiçbir şeyi k
 ## 3. Mimari
 
 ```
-AGENTS.md  (evrensel giriş, kopyalama kurulumunda gelir)
+AGENTS.md  (evrensel giriş, klon kurulumunda gelir)
 README.md  (kurulum, bağımlılıklar, uyumluluk)
 │
-├─ skills/website-master/        ← ORKESTRATÖR (198 satır)
+├─ skills/start/            SKILL.md    13 aşamayı tek oturumda yürüten sürücü (166 satır)
+├─ skills/website-master/   ← ORKESTRATÖR (200 satır)
 │   ├─ SKILL.md                    aşama seçimi, kapılar, karar noktaları
 │   ├─ stages.md                   13 aşama haritası, faz eşlemesi, derinlik tablosu
 │   ├─ reference.md                IA (Aşama 2) + Backend/Veri (Aşama 5) checklist'leri
-│   └─ scripts/bootstrap.mjs       bağımlılık kurucu (392 satır)
+│   └─ scripts/bootstrap.mjs       bağımlılık kurucu (410 satır)
 │
-├─ skills/website-intake/  SKILL.md    soru bankası → docs/brief.md (168 satır)
-├─ skills/seo/             SKILL.md    teknik + on-page SEO (103 satır)
+├─ skills/website-intake/   SKILL.md    soru bankası → docs/brief.md (172 satır)
+├─ skills/site-audit/       SKILL.md    salt-okunur site denetimi (104 satır)
+├─ skills/seo/              SKILL.md    teknik + on-page SEO (154 satır)
 │   ├─ checklist.md                     genişletilmiş SEO denetimi
 │   ├─ reference.md                     hazır snippet'ler
-│   └─ scripts/audit.mjs                otomatik SEO denetleyici (663 satır)
-├─ skills/legal-compliance/ SKILL.md    KVKK/GDPR/çerez/şartlar (110 satır)
+│   └─ scripts/audit.mjs                otomatik SEO denetleyici (844 satır)
+├─ skills/legal-compliance/ SKILL.md    KVKK/GDPR/çerez/şartlar (111 satır)
 │   └─ checklist.md                     yargı bölgesi matrisi, sayfa içerikleri
-├─ skills/monitoring-maintenance/ SKILL.md  analytics/hata/uptime/bakım (95 satır)
+├─ skills/monitoring-maintenance/ SKILL.md  analytics/hata/uptime/bakım (107 satır)
 │   └─ checklist.md                     aylık/çeyreklik/yıllık rutinler
-└─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (155 satır)
-    ├─ checklist.md                     10 bölümlü tam yayın kontrol listesi
-    └─ scripts/gate.mjs                 yapısal kapı kontrolü (262 satır)
+├─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (176 satır)
+│   ├─ checklist.md                     10 bölümlü tam yayın kontrol listesi
+│   └─ scripts/gate.mjs                 yapısal kapı kontrolü (336 satır)
+└─ skills/shared/           ledger-rule.md  ortak hata/öğrenim defteri kuralları
 
-scripts/validate.mjs             depo öz-denetimi (653 satır)
+scripts/validate.mjs             depo öz-denetimi (802 satır)
+scripts/generate-commands.mjs    /webmaster komut dosyalarını üretir (127 satır)
+scripts/shrink-images.mjs        görselleri küçültür (85 satır)
+commands/                        kanonik /webmaster istemi + 16 üretilmiş harness dosyası
 .github/workflows/validate.yml   CI: her push/PR'da Node 18 ve 22'de öz-denetim
-docs/trigger-tests.md            15 manuel skill tetikleme testi
+docs/trigger-tests.md            22 manuel skill tetikleme testi
 ```
 
-**Toplam:** 6 yerel skill, 4 Node.js script'i, 16 Markdown dosyası.
-SKILL.md dosyalarının tamamı 200 satır sınırının altında (en uzun:
-`website-master`, 198 satır); uzun listeler `checklist.md` / `reference.md`
-dosyalarına taşınmış.
+**Toplam:** 8 yerel skill (+ `shared` destek klasörü), 6 Node.js script'i,
+36 Markdown dosyası. SKILL.md dosyalarının tamamı 200 satır sınırının altında
+(en uzun: `website-master`, 200 satır); uzun listeler `checklist.md` /
+`reference.md` dosyalarına taşınmış.
 
 ---
 
@@ -92,7 +99,7 @@ dosyalarına taşınmış.
 | # | Aşama | Skill | Çıktı | Kapı |
 |---|-------|-------|-------|------|
 | 0 | Intake & keşif | `website-intake` + dış `brainstorming` | `docs/brief.md` | Brief kullanıcı tarafından onaylı |
-| 1 | Planlama | dış `writing-plans`, `planning-and-task-breakdown` | `docs/plan.md` | Her görevin sahibi, dosyası ve doğrulanabilir kriteri var |
+| 1 | Planlama | dış `writing-plans`, `planning-and-task-breakdown` | `docs/plan.md` | Her görevin sahibi, dosyası ve doğrulanabilir kriteri var; Stage 6 SEO audit açık bir görev (komut + indekslenebilir sayfalarda sıfır hata) |
 | 2 | Bilgi mimarisi | `reference.md` §IA | `docs/ia.md` | Sitemap, nav, URL şeması brief ile tutarlı |
 | 3 | UI/UX tasarım | dış `frontend-ui-engineering` + opsiyonel `impeccable` | `docs/design.md` + `DESIGN.md` token'ları | Breakpoint'ler, WCAG 2.1 AA kontrast/focus, tüm ekranlar |
 | 4 | Frontend geliştirme | dış `frontend-ui-engineering`, `incremental-implementation` | çalışan uygulama + `docs/frontend-report.md` | Build geçer, bileşen envanteri tasarımla uyumlu, konsol hatası yok |
@@ -103,7 +110,7 @@ dosyalarına taşınmış.
 | 9 | Hukuk & uyum | `legal-compliance` | `docs/legal-review.md` | Gizlilik/çerez/KVKK/şartlar yayında ve linkli; avukat onayı kayıtlı |
 | 10 | Test & QA | dış `test-driven-development`, `browser-testing-with-devtools` | `docs/test-report.md` | Ana akışlar, 404/500, formlar, mobil viewport staging'de geçer |
 | 11 | Deployment | dış `ci-cd-and-automation`, `shipping-and-launch` | `docs/deployment.md` | DNS + SSL doğrulandı, staging→prod hattı çalışıyor, rollback provalı |
-| 12 | İzleme & bakım | `monitoring-maintenance` + dış `observability-and-instrumentation` | `docs/monitoring.md` | Analytics/hata/uptime canlı, takvim sahipli, test alarmı onaylandı, restore testi tarihli |
+| 12 | İzleme & bakım | `monitoring-maintenance` + dış `observability-and-instrumentation` | `docs/monitoring.md` | Analytics/hata/uptime canlı, takvim sahipli, test alarmı iletildi ve onaylandı, restore testi tarihli, arama özelliği doğrulandı ve başlangıç ölçümü kayıtlı |
 | — | **Yayın kapısı** | `final-quality-gate` | `docs/quality-gate.md` + `.json` | **PASS + kullanıcı onayı** |
 
 ### Faz eşlemesi
@@ -173,18 +180,27 @@ Mekanik aşama raporları (4, 7, 8, 10, 12) üç başlık kullanır:
 
 `docs/progress.md` formatı `gate.mjs` tarafından **birebir** ayrıştırılır:
 
-- `Project type: <type>` satırı; kanonik tipler: `static`, `portfolio`,
-  `brochure`, `blog`, `corporate`, `e-commerce`, `saas`, `documentation`,
-  `community`, `web app`, `other`. `Next.js static export` gibi bileşik ifade
-  `static` sayılmaz. Gate token'ları doğrulamaz; yalnızca `static`,
-  `portfolio`, `brochure`, `blog` için `data-model.md` muafiyeti uygular.
-- Her aşama için `status: done | in progress | pending | skip` (skip gerekçesi
-  kaydedilir). `blocked`, `blocked-manual`, `fail`, `failed` kapıyı düşürür.
-  Statü satır başında veya liste öğesi içinde olabilir (stages.md örneği gibi);
-  tablo satırları ve kod blokları yok sayılır.
+- `Project type: <type>` satırı (düz veya `- **Project type:** static` gibi
+  Markdown süslü); kanonik tipler: `static`, `portfolio`, `brochure`, `blog`,
+  `corporate`, `e-commerce`, `saas`, `documentation`, `community`, `web app`,
+  `other`. `Next.js static export` gibi bileşik ifade `static` sayılmaz. Gate
+  token'ları doğrulamaz; yalnızca `static`, `portfolio`, `brochure`, `blog`
+  için `data-model.md` muafiyeti uygular.
+- Her aşama için `status: done | skip` (skip gerekçesi kaydedilir) yapıyı
+  geçirir. `pending`, `in progress` (açık iş) ve `blocked`, `blocked-manual`,
+  `fail`, `failed` kapıyı düşürür. Statü satır başında veya liste öğesi içinde
+  olabilir (stages.md örneği gibi); tablo satırları ve kod blokları yok sayılır.
 - Kod blokları dışında işaretlenmemiş her checkbox (`- [ ]` vb.) kapıyı düşürür.
-- `docs/` içinde `TBD`, `TODO:`, `PLACEHOLDER`, `FIXME`, `XXX:`,
-  `lorem ipsum` kalmamalı (kod blokları hariç).
+- `docs/` altındaki tüm Markdown dosyalarında (`handoffs/`, `runbooks/`,
+  `site-audit.md` dahil; `quality-gate.md` ve `ledger.md` hariç) `TBD`,
+  `TODO:`, büyük harfli `PLACEHOLDER`, `FIXME`, `XXX:`, `lorem ipsum`
+  kalmamalı (kod blokları hariç). Küçük harfli "placeholder" tasarım terimi
+  sayılır ve geçer.
+- Gate ayrıca `docs/seo-audit.json` (parse edilebilir, `pages` dizisi) ve boş
+  olmayan `docs/ledger.md` ister; eksikliği yapısal FAIL'dir. Toplam zorunlu
+  girdi: 14 Markdown çıktısı + `seo-audit.json` + `ledger.md`.
+- `docs/progress.md` dışında delegasyon `docs/handoffs/*.md` ve olay
+  prosedürleri `docs/runbooks/*.md` de aynı işaret taramasına girer.
 
 `.gitignore`, üretilen `docs/` çıktılarını (brief, progress, ia, design,
 data-model, deployment, handoffs, json raporlar) takip dışında bırakır; girdiler
@@ -228,11 +244,13 @@ takip edilir.
 
 ### 7.3 `seo`
 
-- 13 adımlı süreç: otomatik audit → başlık/açıklama/canonical/H1/OG kontrolü →
-  başlık hiyerarşisi → `robots.txt` → `sitemap.xml` → canonical → Schema.org
-  JSON-LD (Organization, WebSite, Article, Product+Offer, BreadcrumbList) →
-  OG/Twitter Card (≥ 1200×630) → indekslenebilirlik → iç linkleme → dil/hreflang
-  → redirect'ler → `docs/seo-report.md`.
+- 14 adımlı süreç: otomatik audit → JSON bulguları + JavaScript-off kontrolü →
+  anahtar kelime verisi veya `assumption — not verified with data` etiketi →
+  başlık hiyerarşisi → `robots.txt` (Googlebot + AI bot politikası) →
+  `sitemap.xml` → canonical → Schema.org JSON-LD (Organization, WebSite,
+  Article, Product+Offer, BreadcrumbList) → OG/Twitter Card (≥ 1200×630) →
+  indekslenebilirlik → iç linkleme/`site.linkGraph` → dil/hreflang →
+  redirect'ler → `docs/seo-report.md`.
 - `reference.md`: kopyala-yapıştır `<head>` şablonu, robots.txt, sitemap.xml,
   dört JSON-LD örneği, hreflang seti, redirect kuralları, başlık/açıklama
   uzunlukları. Üçüncü taraf SEO eklentisi kullanıcı onayı olmadan eklenmez.
@@ -279,10 +297,11 @@ takip edilir.
 - Tek yayın kararı: her aşama çıktısını okur, **aşamanın öz değerlendirmesine
   güvenmez**, kanıtı yeniden kontrol eder ve `PASS` / `FAIL` üretir.
 - Girdiler: `brief`, `plan`, `progress`, `ia`, `design`, `frontend-report`,
-  `data-model`, `seo-report`, `performance-report`, `security-report`,
-  `legal-review`, `test-report`, `deployment`, `monitoring` + staging/prod URL,
-  deploy erişimi, terminal. Eksik yetenek tek başına FAIL değil; satır
-  `manual-required` olur.
+  `data-model`, `seo-report`, `seo-audit.json`, `performance-report`,
+  `security-report`, `legal-review`, `test-report`, `deployment`, `monitoring`,
+  boş olmayan `ledger.md` + staging/prod URL, deploy erişimi, terminal. Eksik
+  yetenek tek başına FAIL değil; satır `manual-required` olur. Taze yayın
+  adayı SEO denetimi `docs/seo-audit-release.json` dosyasına yazılır.
 - Her satır `pass`, `fail`, `manual-required`, `accepted-risk` olarak işaretlenir.
   Kanıtsız iddia = `fail`. Çapraz çelişkiler (SEO HTTPS diyor, güvenlik mixed
   content diyor vb.) FAIL'dir.
@@ -313,14 +332,20 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
   zorunlu paket varsa `1` ile çıkar.
 - **Varsayılan kapsam proje** (`cwd`); global kurulum yalnızca `--global` ile.
   Proje kapsamı için `cwd`'de `.git` veya `package.json` aranır.
-- **Agent tahmin edilmez:** 7 agent'ın config işaretçisi taranır (claude-code,
-  opencode, codex, cursor, github-copilot, windsurf, gemini-cli). Tek agent
-  otomatik seçilir; sıfır/çoklu agent `--agent <id>` ister. Paylaşılan
-  `.agents/skills` klasörü yerine agent config dizinleri kullanılır.
-- Skills CLI sürümü de pinlidir: `skills@1.9.0`, `npx -y` ile. Kurulum zaman
+- **Agent tahmin edilmez:** 17 agent'ın config işaretçisi taranır (claude-code,
+  opencode, codex, cursor, github-copilot, windsurf, gemini-cli, universal,
+  qwen-code, kimi-code-cli, minimax-code, grok, kiro-cli, cline, roo, continue,
+  openhands). Tek agent otomatik seçilir; sıfır/çoklu agent `--agent <id>`
+  ister. Paylaşılan `.agents/skills` klasörü yerine agent config dizinleri
+  kullanılır.
+- Skills CLI sürümü de pinlidir: `skills@1.12.2`, `npx -y` ile. Kurulum zaman
   aşımı 300 s; zaman aşımında süreç grubu öldürülür (SIGTERM, 5 s sonra
   SIGKILL yedeği), böylece npx'in torun süreci yetim kalmaz.
-- Her paket için tek `npx skills@1.9.0 add repo@pin -a <agent> -y --skill <ad> ...`
+- Güncel CLI dizinleri: claude-code `.claude/skills`; continue
+  `.continue/skills`; diğer tüm ajanlar (universal dahil) proje `.agents/skills`,
+  global `~/.agents/skills`. Universal global kurulumu 2026-12-28'de pinli CLI
+  ile gerçek kurulumda doğrulandı.
+- Her paket için tek `npx skills@1.12.2 add repo@pin -a <agent> -y --skill <ad> ...`
   komutu çalıştırılır; skill adları tek tek verilir, wildcard yok. Komut
   çalıştırılmadan önce yazdırılır.
 - Agent config'i düzenlemez, hook kurmaz, opsiyonel paketi kurmaz.
@@ -351,23 +376,37 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
   index bir seviye açılır), ana sayfa linklerinden başlayan genişlik öncelikli
   (BFS) crawl, aynı origin keşfi, eşzamanlılık 4, yanıt boyutu 2 MB ile sınırlı,
   içerik tipi HTML olmayan sayfalar atlanır. Tırnaksız `href` değerleri de okunur.
+- `--dir` modunda `robots.txt` ve `sitemap.xml` build kökünden dosya olarak
+  ayrıştırılır (`sitemap-url-not-found`); HTTP durum kodu ve redirect kontrolleri
+  yalnızca `--url` modunda canlı yapılır.
+- Redirect'ler son URL'ye katlanır: aynı son sayfaya giden ikinci bir kayıt
+  (ör. kök `/` → `/en/` yönlendirmesi ve sayfadaki `/` linki) yeniden denetlenmez,
+  yalnızca redirect bulguları mevcut sayfaya eklenir. Böylece yönlendirilen bir
+  sitede sahte `title-duplicate` hatası oluşmaz.
 - Rapor atomik yazılır (tmp + rename). Hata varsa `1`, kullanım hatasında `2`.
 - Not: script'te tek ağ erişimi (`fetch`) ve iki dosya silme (`unlink`, geçici
   dosya temizliği) var; `validate.mjs` bunları bilgi amaçlı raporlar.
 
 ### 8.3 `skills/final-quality-gate/scripts/gate.mjs`
 
-- `--docs <proje>/docs [--out ...]`. 14 zorunlu çıktı dosyasını arar:
+- `--docs <proje>/docs [--out ...]`. 14 zorunlu Markdown çıktısını arar:
   `brief, plan, progress, ia, design, frontend-report, data-model, seo-report,
   performance-report, security-report, legal-review, test-report, deployment,
-  monitoring`.
+  monitoring`; ayrıca `docs/seo-audit.json` (parse edilebilir, `pages` dizisi)
+  ve boş olmayan `docs/ledger.md` zorunludur.
 - `data-model.md`, `progress.md`'de proje tipi `static|portfolio|blog|brochure`
-  ise opsiyoneldir (tam token eşleşmesi; `weblog` ≠ `blog`).
+  ise opsiyoneldir (tam token eşleşmesi; `weblog` ≠ `blog`). `Project type:`
+  satırı düz veya `- **Project type:** static` gibi süslü olabilir.
 - Dosya var ama başlıklar dışında < 40 karakter içerik varsa "stub" bulgusu.
-- Kod blokları hariç `TBD/TODO:/PLACEHOLDER/lorem ipsum/FIXME/XXX:` arar.
-- `progress.md`'de `blocked/blocked-manual/fail/failed` statüleri (liste öğesi
-  içi dahil, tablo satırları ve kod blokları hariç) ve işaretsiz checkbox'ları
-  bulgu sayar.
+- Kod blokları hariç `TBD/TODO:/PLACEHOLDER`, `lorem ipsum/FIXME/XXX:` arar.
+  `PLACEHOLDER` büyük harf token'dır; küçük harfli "placeholder" tasarım
+  sözcüğü geçer. Tarama `docs/` altındaki diğer `.md` dosyalarını da kapsar
+  (`handoffs/`, `runbooks/`, `site-audit.md`); `quality-gate.md` ve `ledger.md`
+  hariçtir.
+- `progress.md`'de `blocked/blocked-manual/fail/failed` ve `pending/in progress`
+  statüleri (liste öğesi içi dahil, tablo satırları ve kod blokları hariç) ve
+  işaretsiz checkbox'ları bulgu sayar. Yalnızca `done` ve gerekçeli `skip`
+  yapıyı geçirir.
 - Yayın kararını `docs/quality-gate.md` içindeki `Verdict:` satırından okur ve
   `releaseVerdict` alanına yazar; rapor atomik yazılır (tmp + rename).
 - **Çıkış kodları:** `0` yapı geçti ve kayıtlı yayın PASS'ı var, `1` yapısal
@@ -389,10 +428,13 @@ Depo öz-denetimi; 12 kontrol çalıştırır:
 6. Dış skill adları doğrulanmış upstream listeleriyle eşleşir
 7. Her script `--check`, `--help` ve üretilen mini site fixture'ında çalışır;
    `--json` sunan script'lerin çıktısı parse edilebilir JSON olmalı. Fixture
-   ayrıca iki gate regresyonu (liste öğesi içi `status: blocked` → exit 1,
-   kayıtlı `Verdict: PASS` → exit 0) ve geçici bir yerel HTTP sunucusuyla
-   URL-modu audit regresyonları çalıştırır: loopback ve oktallı IP reddi,
-   sitemap tohumlu BFS crawl, robots skip, manuel redirect takibi
+   ayrıca gate regresyonları (liste öğesi içi `status: blocked`, `pending`,
+   `in progress` → exit 1; küçük harfli "placeholder" → exit 3; büyük harf
+   `PLACEHOLDER`, `handoffs/` içi `TBD` → exit 1; `**Project type:** static`
+   muafiyeti → exit 3; kayıtlı `Verdict: PASS` → exit 0) ve geçici bir yerel
+   HTTP sunucusuyla URL-modu audit regresyonları çalıştırır: loopback ve
+   oktallı IP reddi, sitemap tohumlu BFS crawl, robots skip, manuel redirect
+   takibi, kök URL redirect'inde kopya sayfa üretmeme
 8. Script'lerin ağ/dosya silme/env/secret erişim yüzeyi listelenir (`node:dns`
    dahil)
 9. `LICENSE` mevcut
@@ -422,26 +464,28 @@ beklenen prefix altındaysa silinir. Çıkış: `0` tümü geçti, `1` en az bir
 - Kurulum yoksa veya ağ yoksa iş akışı sınırlı modda devam eder; hangi
   aşamaların eksik olduğu `docs/progress.md`'ye yazılır. Eksik skill taklit
   edilmez.
-- Uyumluluk tablosu 7 agent + generic giriş içerir; **hiçbir kurulum test
-  edilmemiştir** ("not tested"), tablo başlangıç noktası olarak sunulur.
+- Uyumluluk tablosu 17 agent + generic giriş içerir; OpenCode proje kapsamı
+  2026-12-28'de pinli CLI (1.12.2) ile gerçek kurulumda denendi, diğer satırlar
+  "not tested" olarak kalır. Yollar pinli CLI tablosundan alınmıştır; güncel CLI
+  sürümlerinde değişebilir.
 
 ---
 
 ## 10. Depo doğrulama durumu
 
-`node scripts/validate.mjs` çıktısı (2026-11-16, düzeltmeler sonrası):
+`node scripts/validate.mjs` çıktısı (2026-12-28, ikinci denetim düzeltmeleri sonrası):
 
 ```
 RESULT: PASS — 12/12 checks passed, 0 failed.
-  1. 6 files checked
-  2. 6 files checked
-  3. 7 sections x 6 files
-  4. 15 files, 0 docs/ outputs skipped
-  5. clean; 6 agent-directory mention(s) in skill scripts, expected
+  1. 8 files checked
+  2. 8 files checked
+  3. 7 sections x 8 files
+  4. 18 files, 0 docs/ outputs skipped
+  5. clean; 7 agent-directory mention(s) in skill scripts, expected
   6. 14 referenced, 17 table rows
-  7. 4 scripts; audit: Pages: 2 | errors: 0 | warnings: 0 |
+  7. 6 scripts; audit: Pages: 2 | errors: 0 | warnings: 4 |
      gate: Required: 14 | missing: 0 | skipped: 0 | findings: 0 |
-     regressions: blocked=ok, verdict=ok, url-mode=ok
+     regressions: blocked=ok, verdict=ok, dir-files=ok, url-mode=ok
   8. network 2, delete 4, env 0, secret-path 0
   9. LICENSE found
  10-12. PASS
@@ -466,7 +510,7 @@ durumda.
   sınırlı mod kaydı, iki kez düşen kapıda durma.
 - **Hukuk sınırı net:** "legal advice değildir" uyarısı tutarlı; avukat onayı
   yoksa risk kaydı ve kapı davranışı tanımlı.
-- **Küçük ve taşınabilir:** 6 skill, bağımlılıksız script'ler, ürün bağımsız
+- **Küçük ve taşınabilir:** 8 skill, bağımlılıksız script'ler, ürün bağımsız
   metin; herhangi bir agent'ta `SKILL.md`, agent skill okumuyorsa `AGENTS.md`
   üzerinden çalışır.
 
@@ -476,19 +520,20 @@ durumda.
    remote ve README `Kcguner/web-brief2launch`. `git ls-remote` ile deponun bu
    adla yayında olduğu ve `main`'in yerel HEAD ile aynı olduğu doğrulandı;
    kurulum komutu geçerli. Klonlanan klasör adı yine farklı olur.
-2. **Kurulum test edilmemiş:** README açıkça söylüyor; 7 agent için de yalnızca
-   "not tested" yazıyor. Agent yolları ve `--agent` id'leri skills CLI
-   tablosundan alınmış, uçtan uca denenmemiş.
+2. **Kurulum kısmen test edilmiş:** OpenCode proje kapsamı 2026-12-28'de pinli
+   `skills@1.12.2` ile denendi; diğer 16 agent için README "not tested" yazar.
+   Agent yolları ve `--agent` id'leri pinli CLI tablosundan alınmıştır; CLI
+   sürümü değişince yollar değişebilir.
 3. **Erken sürüm (0.1.0):** Akış ve dosya formatları değişebilir; özellikle
    `progress.md` formatı `gate.mjs` tarafından sıkı ayrıştırıldığı için format
    değişikliği geriye dönük kırıcı olur.
 4. **`gate.mjs` çıkış kodu 3:** Yayın kararı kaydedilmemiş yapısal PASS'ta `3`
    döner; kayıtlı `Verdict: PASS` artık `0` döner. CI hattı yalnızca `0`'ı
    başarı sayacak şekilde yazılırsa, karar öncesi aşamada yanlış negatif üretir.
-5. **Proje tipi token hassasiyeti:** `Project type:` satırında kanonik tipler
-   dışındaki ifadeler (ör. `Next.js static export`) `data-model.md` muafiyetini
-   tetiklemez; muafiyet yalnızca `static`, `portfolio`, `brochure`, `blog`
-   token'ları için geçerlidir.
+5. **Proje tipi token hassasiyeti:** `Project type:` satırı (düz veya
+   `- **Project type:** static` biçimi) kanonik tipler dışındaki ifadeleri (ör.
+   `Next.js static export`) `data-model.md` muafiyeti tetiklemez; muafiyet
+   yalnızca `static`, `portfolio`, `brochure`, `blog` token'ları için geçerlidir.
 6. **İçerik doğruluğu:** `quality-gate` bir süreç kapısıdır; hukuki uygunluk,
    güvenlik veya performansı kendi başına garanti etmez. Kanıt dosyalarının
    gerçekten ölçüm içermesi gerekir.
@@ -503,7 +548,7 @@ durumda.
 ## 13. Hızlı kullanım
 
 ```bash
-# 1) Kurulum (skills CLI; tüm altı skill)
+# 1) Kurulum (skills CLI; tüm sekiz skill)
 npx skills add Kcguner/web-brief2launch --skill '*'
 
 # veya klonla (AGENTS.md de gelir)
@@ -591,3 +636,28 @@ Tam denetimde bulunan ve düzeltilen sorunlar (öncelik sırasıyla):
 Doğrulama: `node scripts/validate.mjs` → 12/12 PASS (fixture regresyonları
 dahil); gate için 8, audit için yerel sunuculu 4 senaryo testi elle çalıştırıldı
 ve tümü beklendiği gibi sonuçlandı.
+
+---
+
+## 16. 2026-12-28 ikinci denetim düzeltmeleri
+
+1. **Global yol çelişkisi (kritik):** CLI pini `skills@1.12.2`'ye güncellendi;
+   bootstrap `AGENTS` tablosu, `commands/webmaster.md` ve README uyumluluk
+   tablosu aynı yolları kullanıyor (claude-code `~/.claude/skills`, continue
+   `~/.continue/skills`, diğerleri/universal `~/.agents/skills`). Global
+   universal kurulumu izole bir HOME ile pinli CLI'da denendi ve bootstrap
+   raporu kurulumu doğruladı.
+2. **audit.mjs redirect kopya sayfa (kritik):** Redirect'ler son URL'ye
+   katlanıyor; kök URL'si yönlendirilen sitede sahte `title-duplicate` hatası
+   oluşmuyor. Regresyon fixture sunucusuna eklendi.
+3. **gate.mjs filtreleri:** Küçük harfli "placeholder" artık geçer; `docs/`
+   altındaki diğer `.md` dosyaları (handoffs, runbooks) işaret taramasına girer;
+   `status: pending` ve `status: in progress` yapısal FAIL sayılır;
+   `- **Project type:** static` biçimi tanınır. Hepsi validate
+   regresyonlarıyla korunuyor.
+4. **Belge hizalamaları:** SUMMARY sayıları güncellendi; README "25 skills"
+   notu, Kimi dizini, `/webmaster` giriş satırı açıklaması, `stages.md` proje
+   tipleri ve `website-master` Phase 1/Phase 6 kapıları hizalandı; release
+   audit dosyası (`docs/seo-audit-release.json`) gate çıktılarına eklendi.
+5. **Doğrulama:** `node scripts/validate.mjs` → 12/12 PASS;
+   `node scripts/generate-commands.mjs --check` → 17 dosya OK.

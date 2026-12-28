@@ -77,29 +77,30 @@ function packageSource(pkg) {
   return `${pkg.repo}@${pkg.pin}`;
 }
 
-// Agent skill directories and detection markers come from the skills CLI
-// supported-agents table (checked 2026-11-21). Several agents share the
-// project directory `.agents/skills`, so detection uses agent config markers
-// instead of skill directories; otherwise one shared directory would look
-// like several installed agents.
+// Agent skill directories and detection markers come from the pinned skills
+// CLI (1.12.2, checked 2026-12-28 with a real global install): every agent
+// except claude-code and continue writes to the shared `.agents/skills`
+// directory, globally `~/.agents/skills`. Several agents share that directory,
+// so detection uses agent config markers instead of skill directories;
+// otherwise one shared directory would look like several installed agents.
 const AGENTS = [
   { id: "claude-code", project: ".claude/skills", global: ".claude/skills", markers: [".claude", "~/.claude"] },
-  { id: "opencode", project: ".agents/skills", global: ".config/opencode/skills", markers: [".opencode", "~/.config/opencode"] },
+  { id: "opencode", project: ".agents/skills", global: ".agents/skills", markers: [".opencode", "~/.config/opencode"] },
   { id: "codex", project: ".agents/skills", global: ".agents/skills", markers: [".codex", "~/.codex"] },
-  { id: "cursor", project: ".agents/skills", global: ".cursor/skills", markers: [".cursor", "~/.cursor"] },
-  { id: "github-copilot", project: ".agents/skills", global: ".copilot/skills", markers: [".github/copilot-instructions.md", "~/.copilot"] },
-  { id: "windsurf", project: ".windsurf/skills", global: ".codeium/windsurf/skills", markers: [".windsurf", "~/.codeium/windsurf"] },
-  { id: "gemini-cli", project: ".agents/skills", global: ".gemini/skills", markers: [".gemini", "~/.gemini"] },
+  { id: "cursor", project: ".agents/skills", global: ".agents/skills", markers: [".cursor", "~/.cursor"] },
+  { id: "github-copilot", project: ".agents/skills", global: ".agents/skills", markers: [".github/copilot-instructions.md", "~/.copilot"] },
+  { id: "windsurf", project: ".agents/skills", global: ".agents/skills", markers: [".windsurf", "~/.codeium/windsurf"] },
+  { id: "gemini-cli", project: ".agents/skills", global: ".agents/skills", markers: [".gemini", "~/.gemini"] },
   { id: "universal", project: ".agents/skills", global: ".agents/skills", markers: [".dsh", "~/.dsh"] },
-  { id: "qwen-code", project: ".qwen/skills", global: ".qwen/skills", markers: [".qwen", "~/.qwen"] },
+  { id: "qwen-code", project: ".agents/skills", global: ".agents/skills", markers: [".qwen", "~/.qwen"] },
   { id: "kimi-code-cli", project: ".agents/skills", global: ".agents/skills", markers: [".kimi-code", "~/.kimi-code"] },
-  { id: "minimax-code", project: ".minimax/skills", global: ".minimax/skills", markers: [".minimax", "~/.minimax"] },
-  { id: "grok", project: ".grok/skills", global: ".grok/skills", markers: [".grok", "~/.grok"] },
-  { id: "kiro-cli", project: ".kiro/skills", global: ".kiro/skills", markers: [".kiro", "~/.kiro"] },
+  { id: "minimax-code", project: ".agents/skills", global: ".agents/skills", markers: [".minimax", "~/.minimax"] },
+  { id: "grok", project: ".agents/skills", global: ".agents/skills", markers: [".grok", "~/.grok"] },
+  { id: "kiro-cli", project: ".agents/skills", global: ".agents/skills", markers: [".kiro", "~/.kiro"] },
   { id: "cline", project: ".agents/skills", global: ".agents/skills", markers: [".cline", "~/.cline"] },
-  { id: "roo", project: ".roo/skills", global: ".roo/skills", markers: [".roo", "~/.roo"] },
+  { id: "roo", project: ".agents/skills", global: ".agents/skills", markers: [".roo", "~/.roo"] },
   { id: "continue", project: ".continue/skills", global: ".continue/skills", markers: [".continue", "~/.continue"] },
-  { id: "openhands", project: ".openhands/skills", global: ".openhands/skills", markers: [".openhands", "~/.openhands"] },
+  { id: "openhands", project: ".agents/skills", global: ".agents/skills", markers: [".openhands", "~/.openhands"] },
 ];
 const AGENT_IDS = AGENTS.map((a) => a.id);
 
@@ -117,8 +118,8 @@ async function exists(path) {
 
 // The skills CLI runs from npx, so its own version is pinned too: an unpinned
 // CLI could change its arguments between runs. Checked with
-// `npm view skills version` on 2026-11-10.
-const SKILLS_CLI_VERSION = "1.9.0";
+// `npm view skills version` on 2026-12-28.
+const SKILLS_CLI_VERSION = "1.12.2";
 const INSTALL_TIMEOUT_MS = 300_000;
 
 async function hasSkill(dir, name) {
@@ -176,7 +177,7 @@ async function findInstalled(name, scope, agentId = null) {
   const dirs = new Set();
   for (const agent of agents) {
     if (scope !== "global") dirs.add(join(process.cwd(), agent.project));
-    if (scope !== "project") dirs.add(join(homedir(), agent.global));
+    if (scope !== "project") dirs.add(expandPath("~/" + agent.global));
   }
   const hits = [];
   for (const dir of dirs) if (await hasSkill(dir, name)) hits.push(dir);
