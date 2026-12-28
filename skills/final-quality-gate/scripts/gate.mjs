@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Release gate structural check. No dependencies. Node.js >= 18.
+// Release gate structural check. No dependencies. Node.js >= 22.
 //
 // Run from anywhere, pointing at the skill folder and the project docs:
 //   node <skill-folder>/scripts/gate.mjs --docs <project>/docs --out <project>/docs/quality-gate.json
@@ -14,6 +14,11 @@
 
 import { readFile, writeFile, readdir, mkdir, rename, unlink } from "node:fs/promises";
 import { join, resolve, dirname, relative, sep } from "node:path";
+
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`Node.js 22 or newer is required (found ${process.versions.node}).`);
+  process.exit(2);
+}
 
 const args = process.argv.slice(2);
 // get returns undefined when the flag is absent, and exits 2 when the flag has
@@ -47,13 +52,17 @@ docs/ (handoffs, runbooks, site-audit.md), except quality-gate.md and ledger.md.
 Honours optional outputs for static project types when progress.md records the
 project type. Writes JSON with structuralVerdict and
 releaseVerdict (read from the Verdict line of docs/quality-gate.md, null until
-the manual checklist is walked and the report written).
+the manual checklist is walked and the report written). When quality-gate.md
+records a verdict, the report body is checked too: the sections Blockers,
+Stage results, Accepted risks, Manual steps still open, and Release approval
+must exist, and a PASS needs a recorded "Approved by:" value that is not
+pending. A missing section or pending approval is a structural FAIL.
 Exit codes:
   0  structure passed and quality-gate.md records a release PASS
   1  structural FAIL, or quality-gate.md records a release FAIL
-  2  bad arguments, or the report cannot be written
+  2  bad arguments, the report cannot be written, or Node.js is older than 22
   3  structural PASS, no release verdict recorded yet (walk checklist.md)
-Requires Node.js >= 18.`);
+Requires Node.js >= 22.`);
   process.exit(0);
 }
 
@@ -303,8 +312,6 @@ try {
   report.missing.push("ledger.md");
 }
 
-if (report.missing.length || report.unresolved.length) report.structuralVerdict = "FAIL";
-
 // The release verdict is written by the manual checklist walk into
 // quality-gate.md ("**Verdict: PASS**"). Read it back so the JSON and the exit
 // code can reflect a recorded decision; absent, ambiguous or unparseable stays
@@ -323,10 +330,63 @@ const parseVerdict = (text) => {
   }
   return null;
 };
+// A verdict line alone is not a release report. The template in
+// final-quality-gate/SKILL.md names five sections, and a PASS is only recorded
+// when an approver is named. "Approved by: pending" and the unfilled
+// "<name / pending>" placeholder do not count as approval.
+const GATE_SECTIONS = ["Blockers", "Stage results", "Accepted risks", "Manual steps still open", "Release approval"];
+const parseApproval = (text) => {
+  for (const { text: line } of linesOutsideFences(text)) {
+    let m = line.match(/^\s*\|\s*(?:\*\*|__)?\s*approved by\s*(?:\*\*|__)?\s*\|\s*([^|]*)/i);
+    if (!m) m = line.match(/^\s*(?:[-*+]\s*)?(?:\*\*|__)?\s*approved by\s*(?:\*\*|__)?\s*:\s*(.*)$/i);
+    if (!m) continue;
+    return m[1].replace(/[*_`]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  return null;
+};
+const approvalRecorded = (value) => {
+  if (!value) return false;
+  if (/^<.*>$/.test(value)) return false;
+  if (/\bname\s*\/\s*pending\b/i.test(value)) return false;
+  if (/^(?:pending|tbd|todo|none|n\/a|-|—)(?:\b|$)/i.test(value)) return false;
+  return /[a-z0-9]/i.test(value);
+};
 try {
   const gateReport = await readFile(join(docsDir, "quality-gate.md"), "utf8");
   report.releaseVerdict = parseVerdict(gateReport);
+  if (report.releaseVerdict) {
+    const bodyFindings = [];
+    const headings = new Set();
+    for (const { text: line } of linesOutsideFences(gateReport)) {
+      const h = line.match(/^\s{0,3}#{2,6}\s+(.+?)\s*#*\s*$/);
+      if (h) headings.add(h[1].replace(/[*_`]/g, "").replace(/\s+/g, " ").trim().toLowerCase());
+    }
+    for (const section of GATE_SECTIONS) {
+      if (!headings.has(section.toLowerCase())) {
+        bodyFindings.push({ file: "quality-gate.md", detail: `missing section "## ${section}"` });
+      }
+    }
+    if (report.releaseVerdict === "PASS") {
+      const approver = parseApproval(gateReport);
+      if (!approvalRecorded(approver)) {
+        bodyFindings.push({
+          file: "quality-gate.md",
+          detail: approver === null
+            ? "PASS verdict without a recorded release approval (add \"Approved by: <name>\" under Release approval)"
+            : `PASS verdict with an unrecorded release approval ("Approved by: ${approver}")`,
+        });
+      }
+    }
+    if (bodyFindings.length) {
+      // An incomplete report records no verdict; the JSON must not show a
+      // release PASS next to a structural FAIL.
+      report.unresolved.push(...bodyFindings);
+      report.releaseVerdict = null;
+    }
+  }
 } catch { /* not written yet */ }
+
+if (report.missing.length || report.unresolved.length) report.structuralVerdict = "FAIL";
 
 const json = JSON.stringify(report, null, 2);
 const outPath = resolve(outArg);

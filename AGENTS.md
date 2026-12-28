@@ -2,7 +2,7 @@
 
 This repository contains a portable skill set for taking a website from idea to
 launch and ongoing maintenance. It is Markdown skills plus optional Node.js
-(>= 18) helper scripts under `skills/<name>/`. Nothing here depends on a
+(>= 22) helper scripts under `skills/<name>/`. Nothing here depends on a
 specific agent product, command syntax, or integration protocol.
 
 ## Request routing
@@ -99,10 +99,13 @@ use. At the start of each stage run one dependency check:
    Never edit that file without approval; record the answer.
 
 Exit codes: `0` all required packages present for the scope (a stage with no
-external skill exits `0` immediately); `1` missing packages reported (or an
-install failed); `2` an install was requested but the target agent is
-ambiguous, so pass `--agent <id>` (report-only mode prints the detected list and
-exits `0`); `64` usage error, including an unknown stage id.
+external skill exits `0` immediately); `1` missing packages reported (report
+mode exits `1` even when the target agent is still unknown), an install failed,
+or an install could not be confirmed afterwards; `2` an install was requested
+but the target agent is ambiguous, so pass `--agent <id>` (report-only mode
+prints the detected list and exits `1` while required packages are missing,
+`0` when none are), or Node.js is older than 22; `64` usage error, including an
+unknown stage id.
 
 The script never adds agent hooks, never edits agent configuration, and never
 installs the optional `impeccable` package. Optional packages are reported with

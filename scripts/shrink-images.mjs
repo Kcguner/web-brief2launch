@@ -15,6 +15,11 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`Node.js 22 or newer is required (found ${process.versions.node}).`);
+  process.exit(2);
+}
+
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`Usage: node scripts/shrink-images.mjs <in-dir> <out-dir> [max-width] [quality]
 
@@ -27,6 +32,7 @@ exceeding a request payload limit. Requires macOS \`sips\`.
   quality     JPEG quality 0-100, default 60
 
 Skips a file when its output already exists, so re-runs stay cheap.
+Requires Node.js >= 22 and macOS \`sips\`.
 Exit codes: 0 = done, 64 = missing arguments.`);
   process.exit(0);
 }

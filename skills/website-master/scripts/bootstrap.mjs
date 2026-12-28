@@ -24,6 +24,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`Node.js 22 or newer is required (found ${process.versions.node}).`);
+  process.exit(2);
+}
+
 // Fixed list. Do not derive from input.
 // Pins were resolved from `git ls-remote --tags` on 2026-11-08:
 //   obra/superpowers v7.0.2       -> 22f0b463e7a5e579904dd6211a520321035526f7
@@ -329,6 +334,7 @@ function printHelp() {
   }
   console.log("");
   console.log("This script accepts no package source argument. Its list is fixed in the file.");
+  console.log("Requires Node.js >= 22. Exit 0 = scope complete, 1 = missing or unconfirmed, 2 = blocked install or runtime, 64 = usage error.");
 }
 
 function printPlan({ detected, scope, stage, rows }, agent) {
@@ -409,9 +415,11 @@ async function main() {
   }
 
   const { missingRequired, blocked } = printPlan(state, agent);
-  // A blocked agent only stops an install. In report mode the list above is
-  // the answer, and the user passes --agent <id> to continue.
-  if (blocked) return flags.has("--yes") ? 2 : 0;
+  // A blocked agent stops an install (exit 2). In report mode the list above
+  // is the answer and the user passes --agent <id> to continue, but missing
+  // required packages still report as missing (exit 1): only a scope with
+  // nothing missing may exit 0.
+  if (blocked) return flags.has("--yes") ? 2 : missingRequired.length ? 1 : 0;
   if (missingRequired.length === 0) return 0;
   if (!flags.has("--yes")) return 1;
 
@@ -432,15 +440,15 @@ async function main() {
   const after = await plan({ scope, agent, stage });
   const still = after.rows.filter((r) => r.kind === "required" && !r.present);
   if (still.length) {
-    // The CLI may have used another folder name, so this is a warning, not a
-    // failed install. List what to check by hand.
-    console.warn(`\nCould not confirm after install: ${still.map((r) => r.id).join(", ")}`);
-    console.warn("Check these files by hand, then re-run without --yes to confirm:");
+    // The CLI may have used another folder name. An install that cannot be
+    // confirmed is not a success: exit 1 and list what to check by hand.
+    console.error(`\nCould not confirm after install: ${still.map((r) => r.id).join(", ")}`);
+    console.error("Check these files by hand, then re-run without --yes to confirm:");
     for (const row of still) {
       const pkg = PACKAGES.find((p) => p.id === row.id);
-      console.warn(`  - ${row.id}: ${pkg.skills.map((s) => `${s}/SKILL.md`).join(", ")} under the ${scope} skill directory`);
+      console.error(`  - ${row.id}: ${pkg.skills.map((s) => `${s}/SKILL.md`).join(", ")} under the ${scope} skill directory`);
     }
-    return 0;
+    return 1;
   }
   console.log(stage ? `\nAll required packages for stage "${state.stage}" are installed.` : "\nAll required packages are installed.");
   return 0;

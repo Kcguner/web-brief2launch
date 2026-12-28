@@ -7,6 +7,7 @@
 > tarihteki ağaca göre güncellendi (§16).
 > 2026-12-28: üçüncü denetim; kalan bulgular düzeltildi (§17).
 > 2026-12-28: dördüncü tur; aşamalı bağımlılık kurulumu ve gövde sıkıştırması (§18).
+> 2026-12-28: beşinci tur; yayın kapısı rapor denetimi, bootstrap çıkış kodları, Node 22+ ve üç işletim sistemli CI, aşama tablosu senkron kontrolü (§19).
 
 ## 1. Kısa özet
 
@@ -19,7 +20,7 @@ isteğe bağlı Node.js (>= 18) yardımcı script'leri vardır.
 - **Lisans:** MIT — Copyright (c) 2026 Kaan Can Güner
 - **Boyut:** 50 dosya (`.git` hariç), 36 Markdown dosyası, 6 `.mjs` script'i
 - **Kurulum kaynağı:** `web-brief2launch` (`Kcguner/web-brief2launch`)
-- **Kendi doğrulaması:** `node scripts/validate.mjs` → **12/12 PASS**
+- **Kendi doğrulaması:** `node scripts/validate.mjs` → **13/13 PASS**
 
 Temel fikir: sekiz yerel skill ile 13 aşamalı bir iş akışı yönetmek; mühendislik
 aşamalarını (planlama, UI/UX, frontend, backend, performans, güvenlik, test,
@@ -78,11 +79,11 @@ README.md  (kurulum, bağımlılıklar, uyumluluk)
 │   ├─ checklist.md                     10 bölümlü tam yayın kontrol listesi
 │   └─ scripts/gate.mjs                 yapısal kapı kontrolü (364 satır)
 
-scripts/validate.mjs             depo öz-denetimi (913 satır)
+scripts/validate.mjs             depo öz-denetimi (13 kontrol)
 scripts/generate-commands.mjs    /webmaster komut dosyalarını üretir (127 satır)
 scripts/shrink-images.mjs        görselleri küçültür (85 satır)
 commands/                        kanonik /webmaster istemi + 16 üretilmiş harness dosyası
-.github/workflows/validate.yml   CI: her push/PR'da Node 18 ve 22'de öz-denetim
+.github/workflows/validate.yml   CI: her push/PR'da Node 22 ve 24, Ubuntu/Windows/macOS
 docs/trigger-tests.md            22 manuel skill tetikleme testi
 ```
 
@@ -323,7 +324,8 @@ takip edilir.
 
 ## 8. Script'ler
 
-Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı içerir.
+Hepsi bağımlılıksız, Node.js >= 22, `--help` çıktısı `Usage:` satırı içerir.
+Daha eski Node sürümünde her script `2` ile çıkar ve istenen sürümü yazar.
 
 ### 8.1 `skills/website-master/scripts/bootstrap.mjs`
 
@@ -433,7 +435,8 @@ Bilinmeyen aşama `64` ile çıkar. `--stage` verilmezse tüm zorunlu skill'ler.
 
 ### 8.4 `scripts/validate.mjs`
 
-Depo öz-denetimi; 12 kontrol çalıştırır:
+Depo öz-denetimi; 13 kontrol çalıştırır (12. `skills/` klasörü, 13. aşama
+tabloları `STAGES` ile uyumlu):
 
 1. Her `SKILL.md` ≤ 200 satır
 2. Frontmatter geçerli, `name` = klasör, `description` "Use when" ile başlar
@@ -498,7 +501,7 @@ beklenen prefix altındaysa silinir. Çıkış: `0` tümü geçti, `1` en az bir
 `node scripts/validate.mjs` çıktısı (2026-12-28, ikinci denetim düzeltmeleri sonrası):
 
 ```
-RESULT: PASS — 12/12 checks passed, 0 failed.
+RESULT: PASS — 13/13 checks passed, 0 failed.
   1. 8 files checked
   2. 8 files checked
   3. 7 sections x 8 files
@@ -651,7 +654,8 @@ Tam denetimde bulunan ve düzeltilen sorunlar (öncelik sırasıyla):
 12. **ozet.md → SUMMARY.md** olarak yeniden adlandırıldı (İngilizce dosya adı
     kuralı) ve yanlış iddialar düzeltildi.
 13. **CI + otomatik regresyon (2026-11-16, ikinci tur):** GitHub Actions
-    iş akışı her push/PR'da öz-denetimi Node 18 ve 22'de çalıştırır; manuel
+    iş akışı her push/PR'da öz-denetimi Node 22 ve 24'te, Ubuntu/Windows/macOS
+    üzerinde çalıştırır (2026-12-28'den itibaren); manuel
     yerel-sunucu audit testleri (SSRF reddi, BFS crawl, robots, redirect)
     validate fixture'ına taşındı ve ağa çıkmadan otomatik çalışır.
 
@@ -753,3 +757,36 @@ ve tümü beklendiği gibi sonuçlandı.
    0, bilinmeyen aşama → 64, `--stage testing --json` yalnız iki skill) test
    eder. `node scripts/validate.mjs` → 12/12 PASS;
    `node scripts/generate-commands.mjs --check` → 17 dosya OK.
+
+---
+
+## 19. 2026-12-28 beşinci tur — kaliteyi bir üst seviyeye taşıyan düzeltmeler (1-4)
+
+1. **Yayın kapısı raporu artık doğrulanıyor (`gate.mjs`):** `quality-gate.md`
+   yalnız `**Verdict: PASS**` satırıyla PASS sayılmaz. Verdict varsa beş şablon
+   bölümü (`## Blockers`, `## Stage results`, `## Accepted risks`,
+   `## Manual steps still open`, `## Release approval`) aranır. PASS için
+   `Approved by:` değeri kayıtlı olmalı; `pending`, `<name / pending>`, `TBD`,
+   boş değer kabul edilmez (düz, kalın, liste veya `| Approved by | ad |`
+   satırı geçerli). Eksik bölüm veya onaysız PASS yapısal FAIL'dir (exit `1`)
+   ve JSON'da `releaseVerdict` `null` kalır. FAIL raporu onay istemez.
+2. **Bootstrap çıkış kodları sözleşmeyle hizalı:** rapor modunda agent
+   belirsizken zorunlu paket eksikse artık `0` değil `1` döner (eksik yoksa
+   `0`). Kurulum sonrası doğrulama başarısızsa ("Could not confirm after
+   install") artık `0` değil `1` döner. `--yes` ile belirsiz agent yine `2`.
+3. **Node 22+ ve üç işletim sistemli CI:** Node 18 ve 20 desteği bitmiştir;
+   alt sınır Node.js 22. CI matrisi Node 22 ve 24 × Ubuntu, Windows, macOS
+   (6 iş). Script'ler eski Node'da `2` ile çıkıp sürümü söyler. README, AGENTS,
+   `commands/webmaster.md` ve üretilmiş 17 komut dosyası güncellendi.
+4. **Aşama tablosu senkron kontrolü (validate check 13):** `stages.md`
+   §Bootstrap stages tablosu ve README bağımlılık tablosunun yeni `--stage`
+   sütunu, `STAGES` ile karşılaştırılır: bilinmeyen aşama kimliği, karışık
+   satır, eksik/fazla skill, yanlış aşamaya yazılmış skill, opsiyonel
+   `impeccable` satırına aşama kimliği verilmesi, eksik satır yakalanır.
+   Altı mutasyon self-testi checker'ın gerçekten yakaladığını kanıtlar.
+5. **Regresyonlar (`validate.mjs`):** çıplak verdict, beş bölümün her biri
+   eksik, beş geçersiz onay biçimi, tablo satırı onayı, onaysız FAIL, dekorlu
+   verdict biçimleri ve doldurulmamış şablon test edilir. `node
+   scripts/validate.mjs` → 13/13 PASS; `node scripts/generate-commands.mjs
+   --check` → 17 dosya OK. Yerel bootstrap probları: belirsiz agent rapor `1`,
+   kurulum `2`, `--stage 6` `0`, bilinmeyen aşama `64`.

@@ -4,7 +4,7 @@
 
 A portable, harness-independent skill set that takes a website from idea to
 launch and ongoing maintenance. It is Markdown skills plus optional Node.js
-(>= 18) helper scripts, with no product-specific tools, commands, or
+(>= 22) helper scripts, with no product-specific tools, commands, or
 integrations. It works in any agent that reads `SKILL.md` files, and in agents
 that do not, through `AGENTS.md`.
 
@@ -41,8 +41,10 @@ folder and start with `skills/website-master/SKILL.md`.
 ### One-command setup in any harness
 
 This repository ships `/webmaster`, a command that installs all eight skills and
-the pinned dependency packs into the requested scope: the current project by
-default, or user-wide when the user asks for a global install. One prompt body
+the pinned dependency skills for the first stage set (`--stage core`: stages
+0-1, three skills) into the requested scope: the current project by default, or
+user-wide when the user asks for a global install. Later stages install their
+own dependency skills when they start. One prompt body
 lives in `commands/webmaster.md`; the harness-specific files are generated from
 it. Each file names its own harness, so the command knows which skills CLI id
 and skills directory to use. If the prompt is pasted into a chat without a
@@ -225,7 +227,7 @@ superpowers version this set references.
 | `skills/*/checklist.md` | Full per-skill checklists, loaded on demand |
 | `skills/website-master/scripts/bootstrap.mjs` | Fixed, pinned dependency installer, staged with `--stage` |
 | `scripts/validate.mjs` | Repository self-check: frontmatter, line limits, links |
-| `.github/workflows/validate.yml` | CI: runs the self-check on Node 18 and 22 for every push and PR |
+| `.github/workflows/validate.yml` | CI: runs the self-check and command sync check on Node 22 and 24, on Ubuntu, Windows, and macOS, for every push and PR |
 | `docs/trigger-tests.md` | Manual prompts that test skill auto-selection |
 | `SUMMARY.md` | Turkish repository summary and audit notes |
 | `AGENTS.md` | Universal entry point and reading order (clone or manual install only) |
@@ -285,32 +287,33 @@ npx impeccable install
 
 Individual skills this set refers to:
 
-| Skill | Repo | Stage |
-|-------|------|-------|
-| `brainstorming` | obra/superpowers | 0 Intake |
-| `writing-plans` | obra/superpowers | 1 Planning |
-| `subagent-driven-development` | obra/superpowers | 2 Delegation |
-| `dispatching-parallel-agents` | obra/superpowers | 2 Delegation |
-| `test-driven-development` | obra/superpowers | 10 Testing, Phase 2 (regression cases) |
-| `requesting-code-review` | obra/superpowers | review between phases |
-| `planning-and-task-breakdown` | addyosmani/agent-skills | 1 Planning |
-| `frontend-ui-engineering` | addyosmani/agent-skills | 3, 4 |
-| `impeccable` | pbakaus/impeccable | 3 UI/UX craft and audit, design polish before release (optional) |
-| `incremental-implementation` | addyosmani/agent-skills | 4 Frontend |
-| `api-and-interface-design` | addyosmani/agent-skills | 5 Backend |
-| `performance-optimization` | addyosmani/agent-skills | 7 Performance |
-| `security-and-hardening` | addyosmani/agent-skills | 8 Security |
-| `browser-testing-with-devtools` | addyosmani/agent-skills | 10 Testing |
-| `ci-cd-and-automation` | addyosmani/agent-skills | 11 Deployment |
-| `shipping-and-launch` | addyosmani/agent-skills | 11 Deployment |
-| `observability-and-instrumentation` | addyosmani/agent-skills | 12 Monitoring (supporting) |
+| Skill | Repo | Stage | `--stage` |
+|-------|------|-------|-----------|
+| `brainstorming` | obra/superpowers | 0 Intake | `0`, `intake` |
+| `writing-plans` | obra/superpowers | 1 Planning | `1`, `plan` |
+| `subagent-driven-development` | obra/superpowers | 2 Delegation | `delegation` |
+| `dispatching-parallel-agents` | obra/superpowers | 2 Delegation | `delegation` |
+| `test-driven-development` | obra/superpowers | 10 Testing, Phase 2 (regression cases) | `10`, `testing` |
+| `requesting-code-review` | obra/superpowers | review between phases | `delegation` |
+| `planning-and-task-breakdown` | addyosmani/agent-skills | 1 Planning | `1`, `plan` |
+| `frontend-ui-engineering` | addyosmani/agent-skills | 3, 4 | `3`, `4` |
+| `impeccable` | pbakaus/impeccable | 3 UI/UX craft and audit, design polish before release (optional) | — |
+| `incremental-implementation` | addyosmani/agent-skills | 4 Frontend | `4`, `frontend` |
+| `api-and-interface-design` | addyosmani/agent-skills | 5 Backend | `5`, `backend` |
+| `performance-optimization` | addyosmani/agent-skills | 7 Performance | `7`, `performance` |
+| `security-and-hardening` | addyosmani/agent-skills | 8 Security | `8`, `security` |
+| `browser-testing-with-devtools` | addyosmani/agent-skills | 10 Testing | `10`, `testing` |
+| `ci-cd-and-automation` | addyosmani/agent-skills | 11 Deployment | `11`, `deploy` |
+| `shipping-and-launch` | addyosmani/agent-skills | 11 Deployment | `11`, `deploy` |
+| `observability-and-instrumentation` | addyosmani/agent-skills | 12 Monitoring (supporting) | `12`, `monitoring` |
 
 Folder names above were read from the repositories' file trees on 2026-11-07.
-Re-check after upgrading a dependency pack; skill names can change. In the
-bootstrap, each row installs at the stage named in its Stage column:
-`bootstrap.mjs --stage <id>` selects that stage's skills only (the Stage 2
-Delegation rows use `--stage delegation`; `requesting-code-review` comes with
-that set).
+Re-check after upgrading a dependency pack; skill names can change. The
+`--stage` column names the stage ids that install the skill (an em dash means
+the row is optional and never auto-installed). `scripts/validate.mjs` check 13
+compares this column and the bootstrap table in
+`skills/website-master/stages.md` with the script's `STAGES` list, so adding or
+moving a skill in the script without updating both tables fails the self-check.
 
 ## Usage
 
@@ -374,8 +377,9 @@ agent's current documentation before relying on the path.
 - Skill files stay under 200 lines; long lists live in `checklist.md` or
   `reference.md` in the same folder.
 - Skills reference each other by relative path, never by agent name.
-- Scripts are Node.js (>= 18) or POSIX bash, with dependency checks and clear
-  errors. Node is preferred for Windows compatibility.
+- Scripts are Node.js (>= 22) or POSIX bash, with dependency checks and clear
+  errors. Node is preferred for Windows compatibility. A script started on an
+  older Node exits `2` with a message naming the required version.
 - Skill text is English; reports shown to users are in the user's language.
 - One documented exception to the no-product-names rule: the release criteria
   are expressed as a Lighthouse performance score because that is the agreed

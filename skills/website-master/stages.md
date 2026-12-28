@@ -60,6 +60,11 @@ Install approval rules are in `SKILL.md` §First run: report first, install with
 `--yes` only after the user agrees. On refusal the stage runs in limited mode
 and the reason is recorded in `docs/progress.md`.
 
+This table is a copy of the `STAGES` list in `bootstrap.mjs` beside this file;
+the repository self-check (`node scripts/validate.mjs`, check 13) fails when a
+row and the script disagree. The README dependency table's `--stage` column is
+checked against the same list.
+
 ## Phase to stage map
 
 `SKILL.md` groups work into phases. Stage numbers are finer, so the two systems

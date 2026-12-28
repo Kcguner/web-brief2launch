@@ -42,7 +42,12 @@ must be resolved or accepted in writing before release.
    verdict yet, so continue with the checklist. After step 8 replaces
    `PASS | FAIL` with the one verdict and re-runs it, the `Verdict:` line is
    read into `quality-gate.json` and a recorded PASS exits `0`. An unfilled
-   `PASS | FAIL` template is not a verdict.
+   `PASS | FAIL` template is not a verdict. When `quality-gate.md` records a
+   verdict, the gate also checks the report body: the five template sections
+   (`Blockers`, `Stage results`, `Accepted risks`, `Manual steps still open`,
+   `Release approval`) must exist, and a PASS needs a recorded `Approved by:`
+   value that is not `pending` or the unfilled placeholder. A missing section or
+   a pending approval is a structural FAIL (exit `1`).
 2. Load `checklist.md`; walk every item in order. Record `pass`, `fail`,
    `manual-required`, or `accepted-risk`.
 3. Verify evidence, not prose: open each referenced report and confirm its
@@ -106,8 +111,9 @@ Full list in `checklist.md`.
 
 ## Completion criteria
 
-- `docs/quality-gate.md` exists with a PASS or FAIL verdict and a dated
-  evidence reference per row; `docs/quality-gate.json` exists.
+- `docs/quality-gate.md` exists with a PASS or FAIL verdict, the five template
+  sections, and a dated evidence reference per row; `docs/quality-gate.json`
+  exists, and on PASS it records a named approver (never `pending`).
 - On PASS: release eligibility stated, accepted risks listed with owner and
   expiry, user approval recorded.
 - On FAIL: every blocker has a stage owner, a fix, and a re-check command.

@@ -33,7 +33,7 @@ If this file is used as a plain prompt without a harness name (for example paste
 
 0. Determine the install scope before any command. If the user's request or the extra instructions at the end of this file ask for a global, user-wide, or all-projects install, set scope to global. Otherwise set scope to project. For project scope use the agent id and skills directory from the table above. For global scope, the pinned skills CLI (1.12.2) writes to the shared `~/.agents/skills/` for every harness in the table except two: `claude-code` uses `~/.claude/skills/` and `continue` uses `~/.continue/skills/`. Set `<global-id>` to the table id (for deepseek-harness that is `universal`) and `<global-skills-dir>` to that global directory. The bootstrap script uses the same table.
 
-1. Check `node --version`. Node.js >= 18 is required. If it is missing or older, stop and tell the user to install Node.js >= 18 first.
+1. Check `node --version`. Node.js >= 22 is required. If it is missing or older, stop and tell the user to install Node.js >= 22 first.
 
 2. Install this skill set with all eight skills. Project scope, from the project root:
 

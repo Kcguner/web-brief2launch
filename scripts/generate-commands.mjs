@@ -6,8 +6,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`Node.js 22 or newer is required (found ${process.versions.node}).`);
+  process.exit(2);
+}
+
 if (process.argv.includes("--help")) {
-  console.log("Usage: node scripts/generate-commands.mjs [--check]");
+  console.log("Usage: node scripts/generate-commands.mjs [--check]\n\nRegenerates the harness command files from commands/webmaster.md.\n--check exits 1 when a generated file differs. Requires Node.js >= 22.");
   process.exit(0);
 }
 

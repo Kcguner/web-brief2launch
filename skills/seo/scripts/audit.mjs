@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SEO audit. No dependencies. Node.js >= 18 (uses global fetch).
+// SEO audit. No dependencies. Node.js >= 22 (uses global fetch).
 //
 // Usage (run from any directory; <skill-folder> is where this skill is installed,
 // for example .agents/skills/seo):
@@ -24,6 +24,11 @@
 import { readFile, writeFile, readdir, mkdir, rename, unlink } from "node:fs/promises";
 import { lookup } from "node:dns/promises";
 import { join, extname, dirname, relative, resolve } from "node:path";
+
+if (Number(process.versions.node.split(".")[0]) < 22) {
+  console.error(`Node.js 22 or newer is required (found ${process.versions.node}).`);
+  process.exit(2);
+}
 
 const args = process.argv.slice(2);
 
@@ -52,12 +57,12 @@ modes (as files in --dir mode), and computes an internal-link graph
 and contextual inbound counts, click depth, orphan pages, deep pages, and
 pages linked only from navigation/footer. --dir mode has no link graph.
 Writes a JSON report. Exit 1 if errors exist, 2 on bad usage.
-Requires Node.js >= 18. Runnable from any directory.`);
+Requires Node.js >= 22. Runnable from any directory.`);
   process.exit(0);
 }
 
 if (typeof fetch !== "function") {
-  console.error("This script needs global fetch. Install Node.js 18 or newer.");
+  console.error("This script needs global fetch. Install Node.js 22 or newer.");
   process.exit(2);
 }
 
