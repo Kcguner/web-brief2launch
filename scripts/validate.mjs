@@ -10,7 +10,7 @@
 // leakage, dependency skill names, script health, script risk surface, and the
 // license. Exit 0 when every check passes.
 
-import { readFile, readdir, stat, mkdir, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, readdir, stat, mkdir, writeFile, mkdtemp, rm, copyFile } from "node:fs/promises";
 import { join, resolve, dirname, relative, extname, basename } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
@@ -612,6 +612,29 @@ async function main() {
     const templateVerdictJson = await readGateJson();
     if (templateVerdictCode !== 3 || templateVerdictJson?.releaseVerdict !== null) {
       scriptProblems.push(`gate.mjs treated the unfilled PASS | FAIL template as a verdict (exit ${templateVerdictCode}, verdict ${templateVerdictJson?.releaseVerdict ?? "null"})`);
+    }
+
+    // Regression: generate-commands --check must work from a Windows-style
+    // CRLF checkout (all three OSes run this in CI), and must still fail when
+    // a generated file really drifts from the canonical command.
+    try {
+      const genRoot = join(sandbox, "gen");
+      await mkdir(join(genRoot, "scripts"), { recursive: true });
+      await mkdir(join(genRoot, "commands"), { recursive: true });
+      await copyFile(join(root, "scripts", "generate-commands.mjs"), join(genRoot, "scripts", "generate-commands.mjs"));
+      const crlfCanonical = (await readFile(join(root, "commands", "webmaster.md"), "utf8")).replace(/\r?\n/g, "\r\n");
+      await writeFile(join(genRoot, "commands", "webmaster.md"), crlfCanonical, "utf8");
+      const genScript = join(genRoot, "scripts", "generate-commands.mjs");
+      const genCode = async (extra = []) => {
+        try { await run(process.execPath, [genScript, ...extra], { timeout: 20000 }); return 0; }
+        catch (e) { return e.code ?? 1; }
+      };
+      if (await genCode() !== 0) scriptProblems.push("generate-commands.mjs could not generate from a CRLF canonical file");
+      if (await genCode(["--check"]) !== 0) scriptProblems.push("generate-commands.mjs --check failed on generated files from a CRLF canonical file");
+      await writeFile(join(genRoot, ".opencode", "commands", "webmaster.md"), "drift\n", "utf8");
+      if (await genCode(["--check"]) !== 1) scriptProblems.push("generate-commands.mjs --check did not flag a drifted command file (want exit 1)");
+    } catch (e) {
+      scriptProblems.push(`generate-commands CRLF regression failed: ${e.message}`);
     }
 
     // URL-mode regression on a throwaway local server: SSRF refusals,

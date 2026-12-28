@@ -17,7 +17,9 @@ if (process.argv.includes("--help")) {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const canonical = await readFile(join(root, "commands/webmaster.md"), "utf8");
+// Normalize line endings so a Windows checkout (CRLF) compares equal to the
+// generated LF text and the canonical source produces the same bytes anywhere.
+const canonical = (await readFile(join(root, "commands/webmaster.md"), "utf8")).replace(/\r\n/g, "\n");
 
 const description =
   "Install the web-brief2launch skill set and its core pinned dependencies into the requested scope";
@@ -111,7 +113,7 @@ for (const [relative, content] of files) {
     } catch {
       current = "";
     }
-    if (current !== content) {
+    if (current.replace(/\r\n/g, "\n") !== content) {
       console.log(`STALE ${relative}`);
       drift++;
     }
