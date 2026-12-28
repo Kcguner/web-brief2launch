@@ -742,7 +742,77 @@ async function main() {
 
     // Skills: explicit names only.
     if (/--skill["'],\s*["']\*/.test(bootstrapText)) bootstrapProblems.push("installs with a --skill wildcard");
-    if (!/for \(const skill of pkg\.skills\)\s*args\.push\("--skill",\s*skill\)/.test(bootstrapText)) bootstrapProblems.push("skill names are not passed one by one");
+    if (!/for \(const skill of [A-Za-z.]+\)\s*args\.push\("--skill",\s*skill\)/.test(bootstrapText)) bootstrapProblems.push("skill names are not passed one by one");
+
+    // Staged install: --stage may only select skills already in the fixed
+    // PACKAGES list, and every required skill must be reachable from a stage.
+    if (!/--stage/.test(bootstrapText)) bootstrapProblems.push("no --stage option");
+    else {
+      try {
+        const mod = await import(pathToFileURL(bootstrapPath).href);
+        const stages = mod.STAGES;
+        const ids = mod.STAGE_IDS;
+        const requiredSkills = (mod.PACKAGES ?? []).filter((p) => p.kind === "required").flatMap((p) => p.skills ?? []);
+        const requiredSet = new Set(requiredSkills);
+        if (!Array.isArray(stages) || stages.length === 0) bootstrapProblems.push("STAGES list missing or empty");
+        else {
+          const stageIds = new Set();
+          const reachable = new Set();
+          for (const s of stages) {
+            if (!s.id || typeof s.id !== "string" || !s.id.trim()) bootstrapProblems.push("stage without an id");
+            if (!Array.isArray(s.skills)) { bootstrapProblems.push(`stage ${s.id}: skills must be an array`); continue; }
+            for (const id of new Set([s.id, s.name].filter(Boolean))) {
+              if (stageIds.has(id)) bootstrapProblems.push(`duplicate stage id ${id}`);
+              stageIds.add(id);
+            }
+            for (const skill of s.skills) {
+              if (!requiredSet.has(skill)) bootstrapProblems.push(`stage ${s.id}: skill "${skill}" is not in the required PACKAGES list`);
+              reachable.add(skill);
+            }
+          }
+          for (const skill of requiredSet) if (!reachable.has(skill)) bootstrapProblems.push(`required skill "${skill}" is not reachable from any stage`);
+          if (!Array.isArray(ids) || ids.length !== stageIds.size || ids.some((id) => !stageIds.has(id))) {
+            bootstrapProblems.push("STAGE_IDS does not match the STAGES list");
+          }
+        }
+      } catch { /* PACKAGES import failure already reported above */ }
+    }
+    // Runtime: a stage with no external skill exits 0, an unknown stage is a
+    // usage error (64), and a stage-scoped --json plan lists only its skills.
+    let stageProbeDir = null;
+    try {
+      stageProbeDir = await mkdtemp(join(tmpdir(), "wmskill-stage-"));
+      await writeFile(join(stageProbeDir, "package.json"), "{}", "utf8");
+      const runBootstrap = async (extra = []) => {
+        let stdout = "";
+        let code = 0;
+        try { stdout = (await run(process.execPath, [bootstrapPath, ...extra], { timeout: 20000, cwd: stageProbeDir })).stdout || ""; }
+        catch (e) { code = e.code ?? 1; stdout = e.stdout || ""; }
+        return { code, stdout };
+      };
+      const seoStage = await runBootstrap(["--stage", "6", "--json"]);
+      if (seoStage.code !== 0) bootstrapProblems.push(`--stage 6 (seo) exited ${seoStage.code}, want 0`);
+      const badStage = await runBootstrap(["--stage", "bogus"]);
+      if (badStage.code !== 64) bootstrapProblems.push(`an unknown --stage exited ${badStage.code}, want 64`);
+      const testingStage = await runBootstrap(["--stage", "testing", "--agent", "opencode", "--json"]);
+      let testingJson = null;
+      try { testingJson = JSON.parse(testingStage.stdout); } catch { /* reported below */ }
+      const testingSkills = (testingJson?.rows ?? []).flatMap((r) => r.skills ?? []).sort().join(",");
+      if (testingStage.code !== 1 || testingJson?.stage !== "testing" || testingSkills !== "browser-testing-with-devtools,test-driven-development") {
+        bootstrapProblems.push(`--stage testing --json did not scope to its two skills (exit ${testingStage.code}, stage ${testingJson?.stage ?? "?"}, skills ${testingSkills || "?"})`);
+      }
+      const coreStage = await runBootstrap(["--stage", "core", "--agent", "opencode", "--json"]);
+      let coreJson = null;
+      try { coreJson = JSON.parse(coreStage.stdout); } catch { /* reported below */ }
+      const coreSkills = [...new Set((coreJson?.rows ?? []).flatMap((r) => r.skills ?? []))].sort().join(",");
+      if (coreStage.code !== 1 || coreSkills !== "brainstorming,planning-and-task-breakdown,writing-plans") {
+        bootstrapProblems.push(`--stage core --json did not scope to the first-run skills (exit ${coreStage.code}, skills ${coreSkills || "?"})`);
+      }
+    } catch (e) {
+      bootstrapProblems.push(`stage probe failed: ${e.message}`);
+    } finally {
+      if (stageProbeDir) await rm(stageProbeDir, { recursive: true, force: true });
+    }
 
     // The skill text must describe the script relative to the skill folder,
     // with no absolute harness path.
@@ -785,7 +855,7 @@ async function main() {
     }
   }
   record(11, "bootstrap installs only a fixed, pinned, approved list", bootstrapProblems.length === 0,
-    bootstrapProblems.join("; ") || "commit pins, --yes gate, project scope default, explicit agent, explicit skill names, relative path");
+    bootstrapProblems.join("; ") || "commit pins, --yes gate, project scope default, explicit agent, explicit skill names, staged --stage selection, relative path");
 
   // ---------------------------------------------------------------- output
   // Remove only the directory mkdtemp created for this run, and only after

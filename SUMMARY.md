@@ -6,6 +6,7 @@
 > 2026-12-28: ikinci denetim; sayılar, komutlar ve script davranışları bu
 > tarihteki ağaca göre güncellendi (§16).
 > 2026-12-28: üçüncü denetim; kalan bulgular düzeltildi (§17).
+> 2026-12-28: dördüncü tur; aşamalı bağımlılık kurulumu ve gövde sıkıştırması (§18).
 
 ## 1. Kısa özet
 
@@ -55,29 +56,29 @@ deploy) kopyalamak yerine üç dış skill paketine devretmek ve hiçbir şeyi k
 AGENTS.md  (evrensel giriş, klon kurulumunda gelir)
 README.md  (kurulum, bağımlılıklar, uyumluluk)
 │
-├─ skills/start/            SKILL.md    13 aşamayı tek oturumda yürüten sürücü (166 satır)
-├─ skills/website-master/   ← ORKESTRATÖR (199 satır)
+├─ skills/start/            SKILL.md    13 aşamayı tek oturumda yürüten sürücü (120 satır)
+├─ skills/website-master/   ← ORKESTRATÖR (142 satır)
 │   ├─ SKILL.md                    aşama seçimi, kapılar, karar noktaları
 │   ├─ stages.md                   13 aşama haritası, faz eşlemesi, derinlik tablosu
 │   ├─ reference.md                IA (Aşama 2) + Backend/Veri (Aşama 5) checklist'leri
 │   ├─ ledger-rule.md              ortak hata/öğrenim defteri kuralları (13 aşama)
-│   └─ scripts/bootstrap.mjs       bağımlılık kurucu (403 satır)
+│   └─ scripts/bootstrap.mjs       bağımlılık kurucu, aşamalı (467 satır)
 │
-├─ skills/website-intake/   SKILL.md    soru bankası → docs/brief.md (172 satır)
-├─ skills/site-audit/       SKILL.md    salt-okunur site denetimi (104 satır)
-├─ skills/seo/              SKILL.md    teknik + on-page SEO (154 satır)
+├─ skills/website-intake/   SKILL.md    soru bankası → docs/brief.md (136 satır)
+├─ skills/site-audit/       SKILL.md    salt-okunur site denetimi (100 satır)
+├─ skills/seo/              SKILL.md    teknik + on-page SEO (129 satır)
 │   ├─ checklist.md                     genişletilmiş SEO denetimi
 │   ├─ reference.md                     hazır snippet'ler
 │   └─ scripts/audit.mjs                otomatik SEO denetleyici (865 satır)
-├─ skills/legal-compliance/ SKILL.md    KVKK/GDPR/çerez/şartlar (111 satır)
+├─ skills/legal-compliance/ SKILL.md    KVKK/GDPR/çerez/şartlar (102 satır)
 │   └─ checklist.md                     yargı bölgesi matrisi, sayfa içerikleri
-├─ skills/monitoring-maintenance/ SKILL.md  analytics/hata/uptime/bakım (107 satır)
+├─ skills/monitoring-maintenance/ SKILL.md  analytics/hata/uptime/bakım (96 satır)
 │   └─ checklist.md                     aylık/çeyreklik/yıllık rutinler
-├─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (180 satır)
+├─ skills/final-quality-gate/ SKILL.md  tek PASS/FAIL yayın kararı (155 satır)
 │   ├─ checklist.md                     10 bölümlü tam yayın kontrol listesi
 │   └─ scripts/gate.mjs                 yapısal kapı kontrolü (364 satır)
 
-scripts/validate.mjs             depo öz-denetimi (843 satır)
+scripts/validate.mjs             depo öz-denetimi (913 satır)
 scripts/generate-commands.mjs    /webmaster komut dosyalarını üretir (127 satır)
 scripts/shrink-images.mjs        görselleri küçültür (85 satır)
 commands/                        kanonik /webmaster istemi + 16 üretilmiş harness dosyası
@@ -87,7 +88,7 @@ docs/trigger-tests.md            22 manuel skill tetikleme testi
 
 **Toplam:** 8 yerel skill, 6 Node.js script'i,
 36 Markdown dosyası. SKILL.md dosyalarının tamamı 200 satır sınırının altında
-(en uzun: `website-master`, 199 satır); uzun listeler `checklist.md` /
+(en uzun: `final-quality-gate`, 155 satır); uzun listeler `checklist.md` /
 `reference.md` dosyalarına taşınmış.
 
 ---
@@ -217,7 +218,7 @@ takip edilir.
 ### 7.1 `website-master` (orkestratör)
 
 - 13 aşamayı, 7 fazı, kapıları ve ilerleme dosyasını yönetir.
-- **First run:** `bootstrap.mjs` çalıştırılır (önce rapor, onay sonrası `--yes`),
+- **First run (aşamalı):** her aşama başında `bootstrap.mjs --stage <id>` çalıştırılır (önce rapor, onay sonrası `--yes`);
   eksik/opsiyonel paketler kaydedilir. Proje başına bir kez şu satırın agent
   talimat dosyasına eklenmesi önerilir (onaysız asla düzenlenmez):
   `For website or web app requests, use the website-master skill first.`
@@ -326,7 +327,11 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
 
 ### 8.1 `skills/website-master/scripts/bootstrap.mjs`
 
-İlk çalıştırmada dış bağımlılıkları kuran sabit listeli yükleyici.
+Dış bağımlılıkları aşama aşama kuran sabit listeli yükleyici. `--stage <id>`
+yalnızca o aşamanın dış skill'lerini raporlar/kurar (`core` = aşama 0-1 seti,
+`delegation` = Faz 2 yardımcıları; `2`/`6`/`9` dış skill gerektirmez). `--stage`
+seçimi `STAGES` sabit listesinden yapılır; listede olmayan skill eklenemez.
+Bilinmeyen aşama `64` ile çıkar. `--stage` verilmezse tüm zorunlu skill'ler.
 
 - **Sabit liste (`PACKAGES`):** hiçbir argüman, env değişkeni veya dosya paket
   kaynağını değiştiremez. `--source`, `--url`, `--repo`, `--from` yoktur.
@@ -356,7 +361,7 @@ Hepsi bağımlılıksız, Node.js >= 18, `--help` çıktısı `Usage:` satırı 
 - Kurulum sonrası doğrulama: eksik kalan varsa uyarı verir (CLI farklı klasör
   adı kullanmış olabilir), hata saymaz.
 - `--json` ile `--yes` birlikte kullanılamaz.
-- **Çıkış kodları:** `0` tüm zorunlu paketler var; `1` eksik paket raporlandı
+- **Çıkış kodları:** `0` kapsamdaki tüm zorunlu paketler var; `1` eksik paket raporlandı
   veya kurulum başarısız; `2` kurulum istendi ama agent belirsiz; `64` kullanım
   hatası. Rapor modunda belirsiz agent `0` döner (liste basılır).
 
@@ -715,3 +720,36 @@ ve tümü beklendiği gibi sonuçlandı.
    `node scripts/generate-commands.mjs --check` → 17 dosya OK; pinli
    `skills@1.12.2` ile kurulumda `website-master/ledger-rule.md` mevcut ve
    kırık gönderme 0.
+
+---
+
+## 18. 2026-12-28 dördüncü tur — aşamalı kurulum ve sıkıştırma
+
+1. **Aşamalı bağımlılık kurulumu:** `bootstrap.mjs` artık `--stage <id>` alır.
+   `STAGES` sabit listedir (`core`, `0`/`intake`, `1`/`plan`, `delegation`,
+   `2`/`ia`, `3`/`design`, `4`/`frontend`, `5`/`backend`, `6`/`seo`,
+   `7`/`performance`, `8`/`security`, `9`/`legal`, `10`/`testing`,
+   `11`/`deploy`, `12`/`monitoring`). `--stage` yalnızca `PACKAGES` içindeki
+   skill'leri seçer; skill ekleyemez, pin değiştiremez. Dış skill gerektirmeyen
+   aşama (`2`, `6`, `9`) rapor modunda hiçbir şey eksik demeden `0` döner.
+   `--stage` verilmezse davranış eskisi gibi tüm zorunlu skill'lerdir.
+   Gerçek kurulum testi: `--yes --stage core` yalnızca 3 skill kurdu
+   (`brainstorming`, `writing-plans`, `planning-and-task-breakdown`).
+2. **`/webmaster` komutu:** artık `--stage core` ile yalnızca ilk çalıştırma
+   setini kurar; diğer aşama skill'leri o aşama başladığında onayla kurulur.
+   `generate-commands.mjs` açıklaması ve 17 üretilmiş dosya yenilendi.
+3. **Belgeler:** aşama/`--stage` tablosu ve faz kuralları `stages.md` içine
+   taşındı (istek üzerine yüklenir); `website-master/SKILL.md` yalnız sözleşmeyi
+   tutar. `AGENTS.md`, `README.md`, `stages.md`, `SUMMARY.md` aşamalı akışa göre
+   güncellendi.
+4. **Gövde sıkıştırması (kural kaybı yok):** sekiz `SKILL.md` toplamı 61,3K
+   karakterden 51,4K'ya (~%16) ve 1.194 satırdan 980 satıra indi;
+   `website-master` 10,2K → 7,5K (~%26). `start` içindeki kopya aşama tablosu
+   kaldırıldı, `stages.md`'ye işaret eder. Tüm eşikler, dosya adları, çıkış
+   kodları ve onay kuralları korundu.
+5. **Validate:** check 11 artık `STAGES` güvenlik değişmezlerini (skill'ler
+   zorunlu `PACKAGES` listesinin alt kümesi, her zorunlu skill bir aşamadan
+   erişilebilir, kimlikler tekil) ve çalışma zamanı davranışını (`--stage 6` →
+   0, bilinmeyen aşama → 64, `--stage testing --json` yalnız iki skill) test
+   eder. `node scripts/validate.mjs` → 12/12 PASS;
+   `node scripts/generate-commands.mjs --check` → 17 dosya OK.

@@ -12,9 +12,11 @@ Version 0.1.0.
 
 ## Quick start
 
-One command installs this skill set. The dependency packs install on first use,
-from the fixed list in `skills/website-master/scripts/bootstrap.mjs`, after you
-approve them.
+One command installs this skill set. The dependency skills install per stage,
+when a stage first needs them, from the fixed list in
+`skills/website-master/scripts/bootstrap.mjs`, after you approve them. A
+single-stage request therefore adds only that stage's skills to the agent's
+skill list.
 
 ```bash
 npx skills add Kcguner/web-brief2launch --skill '*'
@@ -100,11 +102,22 @@ request in a project, the agent runs it from the user's project so that the
 working directory decides the install scope:
 
 ```bash
-node <skill-folder>/scripts/bootstrap.mjs                      # report only
-node <skill-folder>/scripts/bootstrap.mjs --yes                # install required, project scope
+node <skill-folder>/scripts/bootstrap.mjs                      # report only (all required skills)
+node <skill-folder>/scripts/bootstrap.mjs --stage 3            # report one stage's external skills
+node <skill-folder>/scripts/bootstrap.mjs --yes --stage core   # install the first-run set (stages 0-1)
+node <skill-folder>/scripts/bootstrap.mjs --yes --stage testing --agent opencode  # one stage, explicit agent
+node <skill-folder>/scripts/bootstrap.mjs --yes                # install every required skill, project scope
 node <skill-folder>/scripts/bootstrap.mjs --yes --global       # only when the user asks for it
-node <skill-folder>/scripts/bootstrap.mjs --yes --agent opencode   # when detection is ambiguous
 ```
+
+`--stage <id|name>` narrows both the report and the install to the external
+skills of one stage (for example `3`/`design`, `10`/`testing`,
+`delegation` for the Phase 2 helpers). The stage table is in
+`skills/website-master/stages.md` §Bootstrap stages; `core` is the first-run
+set used by `/webmaster` (3 skills: stages 0-1). A stage with no external
+skill (`2`/`ia`, `6`/`seo`, `9`/`legal`) reports nothing missing and exits 0.
+Without `--stage` the script covers every required skill, as before. The full
+workflow still installs everything in the end; it does it stage by stage.
 
 Installed skills live in the skills directory for the target agent from the
 compatibility table: `.agents/skills/<name>/` for most agents, `.claude/skills/`
@@ -129,7 +142,9 @@ global install.
 - The target agent is never guessed. One detected agent is used; none or several
   detected agents stop the install until you pass `--agent <id>`.
 - It installs only the verified skill names listed in the script, one `--skill`
-  argument each. No wildcard.
+  argument each. No wildcard. `--stage` can only select from that fixed list;
+  it cannot add a skill, change a pin, or retarget a package. An unknown stage
+  is a usage error (exit `64`).
 - It runs one `npx skills add <repo>@<commit> -a <agent> -y --skill <name> ...`
   command per missing package, and prints each command before running it.
 - The skills CLI itself is pinned too (`skills@1.12.2`), so its flags and
@@ -208,7 +223,7 @@ superpowers version this set references.
 | `skills/final-quality-gate/` | Release gate: one PASS/FAIL report from every output; requires a fresh SEO audit artifact and the shared ledger |
 | `skills/website-master/ledger-rule.md` | Shared rules for all 13 stages: failure/lesson ledger and safe-work rules (branch before bulk edits, approval before deploy) |
 | `skills/*/checklist.md` | Full per-skill checklists, loaded on demand |
-| `skills/website-master/scripts/bootstrap.mjs` | Fixed, pinned dependency installer used on first run |
+| `skills/website-master/scripts/bootstrap.mjs` | Fixed, pinned dependency installer, staged with `--stage` |
 | `scripts/validate.mjs` | Repository self-check: frontmatter, line limits, links |
 | `.github/workflows/validate.yml` | CI: runs the self-check on Node 18 and 22 for every push and PR |
 | `docs/trigger-tests.md` | Manual prompts that test skill auto-selection |
@@ -291,7 +306,11 @@ Individual skills this set refers to:
 | `observability-and-instrumentation` | addyosmani/agent-skills | 12 Monitoring (supporting) |
 
 Folder names above were read from the repositories' file trees on 2026-11-07.
-Re-check after upgrading a dependency pack; skill names can change.
+Re-check after upgrading a dependency pack; skill names can change. In the
+bootstrap, each row installs at the stage named in its Stage column:
+`bootstrap.mjs --stage <id>` selects that stage's skills only (the Stage 2
+Delegation rows use `--stage delegation`; `requesting-code-review` comes with
+that set).
 
 ## Usage
 

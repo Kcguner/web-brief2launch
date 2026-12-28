@@ -4,10 +4,11 @@ Read alongside `SKILL.md`. Routine stages auto-advance on a passing gate; the
 orchestrator pauses only for the decision points listed in `SKILL.md` step 7
 (missing dependency, brief/plan, scope change, double gate failure, irreversible
 action, legal sign-off, release). Each stage names its skill, its depth by project type,
-its output, and its gate. "ext:" means an external dependency skill; install it
-with the pinned command that `scripts/bootstrap.mjs` prints for it, or let the
-bootstrap run it. "optional ext:" never blocks a stage: when it is missing, the
-stage records the fallback evidence in `docs/progress.md`.
+its output, and its gate. "ext:" means an external dependency skill; install
+that stage's set with `scripts/bootstrap.mjs --stage <id>` (§Bootstrap stages)
+and the pinned command it prints, or let the bootstrap run it. "optional ext:"
+never blocks a stage: when it is missing, the stage records the fallback
+evidence in `docs/progress.md`.
 
 All 13 stages, including stages run by external dependency skills, follow
 `ledger-rule.md` (shared ledger and safe-work rules).
@@ -29,20 +30,50 @@ All 13 stages, including stages run by external dependency skills, follow
 | 12 | Monitoring & maintenance | `../monitoring-maintenance/SKILL.md` + ext: `observability-and-instrumentation` | `docs/monitoring.md` | Analytics, error tracking, uptime check live; monthly calendar owned; a test alert delivered and acknowledged; a backup restore test dated; search property verified and launch baseline recorded |
 | — | Release gate | `../final-quality-gate/SKILL.md` | `docs/quality-gate.md` | PASS + user approval |
 
+## Bootstrap stages
+
+External skills install per stage, so a request adds only the skills its stages
+use. Run `node <skill-folder>/scripts/bootstrap.mjs --stage <id>` from the
+project root. Accept `--stage` only as the id or name below; the script rejects
+anything else. The `/webmaster` command uses `core`. Without `--stage` the
+script covers every required skill.
+
+| Stage | `--stage` | External skills installed |
+|---|---|---|
+| 0 Intake | `0`, `intake` | `brainstorming` |
+| 1 Plan | `1`, `plan` | `writing-plans`, `planning-and-task-breakdown` |
+| First run (stages 0-1) | `core` | `brainstorming`, `writing-plans`, `planning-and-task-breakdown` |
+| Phase 2 helpers | `delegation` | `subagent-driven-development`, `dispatching-parallel-agents`, `requesting-code-review` |
+| 2 IA | `2`, `ia` | none, local `reference.md` |
+| 3 UI/UX | `3`, `design` | `frontend-ui-engineering` (optional `impeccable` is never auto-installed) |
+| 4 Frontend | `4`, `frontend` | `frontend-ui-engineering`, `incremental-implementation` |
+| 5 Backend | `5`, `backend` | `api-and-interface-design` |
+| 6 SEO | `6`, `seo` | none, local `../seo/SKILL.md` |
+| 7 Performance | `7`, `performance` | `performance-optimization` |
+| 8 Security | `8`, `security` | `security-and-hardening` |
+| 9 Legal | `9`, `legal` | none, local `../legal-compliance/SKILL.md` |
+| 10 Testing | `10`, `testing` | `test-driven-development`, `browser-testing-with-devtools` |
+| 11 Deploy | `11`, `deploy` | `ci-cd-and-automation`, `shipping-and-launch` |
+| 12 Monitoring | `12`, `monitoring` | `observability-and-instrumentation` |
+
+Install approval rules are in `SKILL.md` §First run: report first, install with
+`--yes` only after the user agrees. On refusal the stage runs in limited mode
+and the reason is recorded in `docs/progress.md`.
+
 ## Phase to stage map
 
 `SKILL.md` groups work into phases. Stage numbers are finer, so the two systems
 never share a number meaning. Use this map.
 
-| Phase | Name | Stages |
-|-------|------|--------|
-| 0 | Intake | 0 |
-| 1 | Plan | 1 |
-| 2 | Phased delegation | 2–5 |
-| 3 | Hardening | 6–9 |
-| 4 | Verification | 10 |
-| 5 | Release | 11 + release gate |
-| 6 | Operate | 12 |
+| Phase | Name | Stages | Skills and rules |
+|-------|------|--------|------------------|
+| 0 | Intake | 0 | `../website-intake/SKILL.md` plus `brainstorming`; gate: user-approved `docs/brief.md` |
+| 1 | Plan | 1 | `writing-plans`, `planning-and-task-breakdown`; gate: every task has an owner role, a file target, and a verifiable criterion; the Stage 6 SEO audit task is listed (command, zero errors); plan approved |
+| 2 | Phased delegation | 2–5 | `subagent-driven-development` and `dispatching-parallel-agents` when subagents exist, else one agent per role in sequence. One writer per file; parallel agents never edit the same file. Each phase writes `docs/handoffs/<phase>-task.md` and `docs/handoffs/<phase>-result.md`; `<phase>` is one of `intake`, `plan`, `delegation`, `hardening`, `verification`, `release`, `operate`. A separate reviewer pass checks each phase against `docs/plan.md`. Stage 2 IA uses `reference.md`; stage 3 `frontend-ui-engineering` plus optional `impeccable` (`audit` pass); stage 4 `frontend-ui-engineering`, `incremental-implementation`; stage 5 `api-and-interface-design`, `reference.md` |
+| 3 | Hardening | 6–9 | `../seo/SKILL.md`, `performance-optimization`, `security-and-hardening`, `../legal-compliance/SKILL.md`; gate: each skill's completion criteria plus its own output file |
+| 4 | Verification | 10 | `browser-testing-with-devtools`, `test-driven-development`; Stage 10 flows (404/500, forms, mobile) are in this file and `../final-quality-gate/checklist.md` §6; gate: all listed flows pass on staging |
+| 5 | Release | 11 + release gate | `ci-cd-and-automation`, `shipping-and-launch`, Stage 11 checks above, then `../final-quality-gate/SKILL.md`; gate: PASS report plus user approval |
+| 6 | Operate | 12 | `../monitoring-maintenance/SKILL.md`; gate: analytics, error tracking, uptime, and a monthly calendar owned; test alert, dated restore test, and search baseline in `docs/monitoring.md` |
 
 ## Report file structure
 

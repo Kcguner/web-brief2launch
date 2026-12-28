@@ -1,9 +1,9 @@
 ---
 name: webmaster
-description: Install the entire web-brief2launch skill set and its pinned dependencies into the requested scope
+description: Install the web-brief2launch skill set and its core pinned dependencies into the requested scope
 ---
 
-Install the complete webmaster skill set and its pinned dependencies. Scope is global when the user asks for a global, user-wide, or all-projects install; otherwise scope is the CURRENT project (the working directory). "All" means: this repository's eight skills, the two required dependency packs at the pins held by the bootstrap script, and, for project scope, the project entry pointer. Never install globally unless the user explicitly asked for global scope.
+Install the webmaster skill set and its core pinned dependencies. Scope is global when the user asks for a global, user-wide, or all-projects install; otherwise scope is the CURRENT project (the working directory). The setup installs this repository's eight skills, the core dependency skills for stages 0-1 at the pins held by the bootstrap script, and, for project scope, the project entry pointer. The remaining stage dependencies are not installed now: each installs on first use at its stage, after approval. Never install globally unless the user explicitly asked for global scope.
 
 Running harness: continue. Use the agent id and skills directory for that harness from the table below. Do not guess and do not ask which harness is active — the harness is named here.
 
@@ -47,15 +47,15 @@ If this file is used as a plain prompt without a harness name (for example paste
 
 3. Locate `website-master/scripts/bootstrap.mjs` inside the skills directory chosen in step 0. If it is missing, stop: step 2 did not install the skill set. Do not write dependency commands by hand.
 
-4. Run the pinned dependency installer with approval already given for this all-at-once setup. Project scope, from the project root:
+4. Run the pinned dependency installer with approval already given for this setup, scoped to the first-run stage set (`--stage core`, three skills for stages 0-1). Project scope, from the project root:
 
-   `node <project-skills-dir>/website-master/scripts/bootstrap.mjs --yes --agent <id>`
+   `node <project-skills-dir>/website-master/scripts/bootstrap.mjs --yes --agent <id> --stage core`
 
    Global scope, from any directory:
 
-   `node <global-skills-dir>/website-master/scripts/bootstrap.mjs --yes --global --agent <global-id>`
+   `node <global-skills-dir>/website-master/scripts/bootstrap.mjs --yes --global --agent <global-id> --stage core`
 
-   Show the commands the script prints and its exit code. It installs only the fixed, pinned packages from its own list. Never pass a package source, URL, or extra package to it. If it exits 1 or 2, report the failure and do not claim a complete install.
+   Show the commands the script prints and its exit code. It installs only the fixed, pinned packages from its own list, and only the skills the selected stage needs. Never pass a package source, URL, or extra package to it. Other stages install their external skills when they start: run the same script with `--stage <id>` (ids in `skills/website-master/stages.md` §Bootstrap stages) and ask for approval if something is missing. If it exits 1 or 2, report the failure and do not claim a complete install.
 
 5. For global scope, skip this step: no single project instruction file owns a user-wide install. For project scope, add the entry pointer for agents that do not auto-load skills:
    - If the project already has an instruction file (AGENTS.md, CLAUDE.md, GEMINI.md or the equivalent), check whether these routing lines are already present:
@@ -66,9 +66,9 @@ If this file is used as a plain prompt without a harness name (for example paste
 
 6. Verify the install before reporting success:
    - List the skill folders in the skills directory chosen in step 0. Confirm all eight are present: `start`, `website-master`, `website-intake`, `site-audit`, `seo`, `legal-compliance`, `monitoring-maintenance`, `final-quality-gate`.
-   - Re-run the bootstrap in report mode: project scope `node <project-skills-dir>/website-master/scripts/bootstrap.mjs --agent <id>`, global scope `node <global-skills-dir>/website-master/scripts/bootstrap.mjs --global --agent <global-id>`. Confirm exit 0 with no missing required packages.
+   - Re-run the bootstrap in report mode for the same stage: project scope `node <project-skills-dir>/website-master/scripts/bootstrap.mjs --stage core --agent <id>`, global scope `node <global-skills-dir>/website-master/scripts/bootstrap.mjs --global --stage core --agent <global-id>`. Confirm exit 0 with no missing required packages for `core`.
 
-7. Report in the user's language: the target agent id and scope, the eight installed skills, the dependency packs with their pinned commits, the verification output, and what was skipped. State that `impeccable` stays optional and was not installed. Give the next step: ask the agent to build or redesign a website, or to audit an existing site for a read-only report.
+7. Report in the user's language: the target agent id and scope, the eight installed skills, the core dependency skills with their pinned commits, the verification output, and what was skipped. State that other stage skills (`--stage design`, `--stage testing`, and so on) install on first use at their stage after approval, and that `impeccable` stays optional and was not installed. Give the next step: ask the agent to build or redesign a website, or to audit an existing site for a read-only report.
 
 Do not edit agent configuration files, do not add hooks, and do not install optional packages without explicit approval. Every success claim needs command output from steps 2, 4 and 6.
 

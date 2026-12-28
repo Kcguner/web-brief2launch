@@ -70,19 +70,24 @@ instead of duplicating them. Those skills are referenced by name and repository,
 never copied into this repo. See the dependency section of `README.md` for the
 install commands and the verified skill folder names.
 
-### Bootstrap on first use
+### Bootstrap per stage
 
-The first website request in a project starts with one dependency check:
+Dependencies install per stage, so a request adds only the skills its stages
+use. At the start of each stage run one dependency check:
 
-1. Run `node <skill-folder>/scripts/bootstrap.mjs` with the working directory set
-   to the target project; cwd determines install scope. `<skill-folder>` is the
-   installed skill directory for the agent (see the README compatibility table).
-   It only reports; it installs nothing.
+1. Run `node <skill-folder>/scripts/bootstrap.mjs --stage <id>` with the working
+   directory set to the target project; cwd determines install scope.
+   `<skill-folder>` is the installed skill directory for the agent (see the
+   README compatibility table). Stage ids and the skills each installs are in
+   `skills/website-master/stages.md` §Bootstrap stages; `core` is the first-run
+   set for stages 0-1. It only reports; it installs nothing.
 2. Show the user the missing packages, the pinned commits, and the exact
    commands. Ask for approval.
-3. On approval, run the same script with `--yes`. It installs only the fixed list
-   in that file, pinned to the commits written there. It accepts no package
-   source argument.
+3. On approval, run the same script with `--yes` added. It installs only the
+   fixed list in that file, pinned to the commits written there, and only the
+   skills the selected stage needs. It accepts no package source argument, and
+   `--stage` can only select from that list. Without `--stage` the script covers
+   every required skill.
 4. Project scope is the default. Add `--global` only when the user asks for a
    user-wide install. Pass `--agent <id>` when the script reports none or several
    detected agents; never guess one.
@@ -93,10 +98,11 @@ The first website request in a project starts with one dependency check:
    `For website or web app requests, use the website-master skill first.`
    Never edit that file without approval; record the answer.
 
-Exit codes: `0` all required packages present; `1` missing packages reported (or
-an install failed); `2` an install was requested but the target agent is
+Exit codes: `0` all required packages present for the scope (a stage with no
+external skill exits `0` immediately); `1` missing packages reported (or an
+install failed); `2` an install was requested but the target agent is
 ambiguous, so pass `--agent <id>` (report-only mode prints the detected list and
-exits `0`); `64` usage error.
+exits `0`); `64` usage error, including an unknown stage id.
 
 The script never adds agent hooks, never edits agent configuration, and never
 installs the optional `impeccable` package. Optional packages are reported with

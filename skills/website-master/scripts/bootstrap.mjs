@@ -77,6 +77,36 @@ function packageSource(pkg) {
   return `${pkg.repo}@${pkg.pin}`;
 }
 
+// Staged install. `--stage <id|name>` narrows the check and the install to the
+// external skills one stage needs, so a single-stage request does not add all
+// sixteen dependency skills to the agent's skill list. Every name here is a
+// subset of the fixed PACKAGES list above; a stage can only select, never add
+// or retarget a skill. Without --stage the script covers every required skill.
+// "core" is the first-run set (stages 0-1) used by the /webmaster command;
+// "delegation" is the Phase 2 helper set.
+export const STAGES = [
+  { id: "core", name: "core", skills: ["brainstorming", "writing-plans", "planning-and-task-breakdown"] },
+  { id: "0", name: "intake", skills: ["brainstorming"] },
+  { id: "1", name: "plan", skills: ["writing-plans", "planning-and-task-breakdown"] },
+  { id: "delegation", name: "delegation", skills: ["subagent-driven-development", "dispatching-parallel-agents", "requesting-code-review"] },
+  { id: "2", name: "ia", skills: [] },
+  { id: "3", name: "design", skills: ["frontend-ui-engineering"] },
+  { id: "4", name: "frontend", skills: ["frontend-ui-engineering", "incremental-implementation"] },
+  { id: "5", name: "backend", skills: ["api-and-interface-design"] },
+  { id: "6", name: "seo", skills: [] },
+  { id: "7", name: "performance", skills: ["performance-optimization"] },
+  { id: "8", name: "security", skills: ["security-and-hardening"] },
+  { id: "9", name: "legal", skills: [] },
+  { id: "10", name: "testing", skills: ["test-driven-development", "browser-testing-with-devtools"] },
+  { id: "11", name: "deploy", skills: ["ci-cd-and-automation", "shipping-and-launch"] },
+  { id: "12", name: "monitoring", skills: ["observability-and-instrumentation"] },
+];
+export const STAGE_IDS = [...new Set(STAGES.flatMap((s) => [s.id, s.name]))];
+
+function resolveStage(value) {
+  return STAGES.find((s) => s.id === value || s.name === value) ?? null;
+}
+
 // Agent skill directories and detection markers come from the pinned skills
 // CLI (1.12.2, checked 2026-12-28 with a real global install): every agent
 // except claude-code and continue writes to the shared `.agents/skills`
@@ -134,6 +164,7 @@ async function hasProjectMarker() {
 function parseArgs(argv) {
   const flags = new Set();
   let agent = null;
+  let stage = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--agent") {
@@ -141,18 +172,23 @@ function parseArgs(argv) {
       i += 1;
       if (!agent) fail("--agent needs a value from: " + AGENT_IDS.join(", "));
       if (!AGENT_IDS.includes(agent)) fail(`Unknown agent "${agent}". Known: ${AGENT_IDS.join(", ")}`);
+    } else if (arg === "--stage") {
+      stage = (argv[i + 1] ?? "").toLowerCase() || null;
+      i += 1;
+      if (!stage) fail("--stage needs a value from: " + STAGE_IDS.join(", "));
+      if (!resolveStage(stage)) fail(`Unknown stage "${stage}". Known: ${STAGE_IDS.join(", ")}`);
     } else if (arg === "--yes" || arg === "--check" || arg === "--json" || arg === "--global" || arg === "--help" || arg === "-h") {
       flags.add(arg);
     } else {
       fail(`Unknown argument: ${arg}`);
     }
   }
-  return { flags, agent };
+  return { flags, agent, stage };
 }
 
 function fail(message) {
   console.error(message);
-  console.error("Accepted options: --check, --yes, --json, --global, --agent <id>, --help. No package source is accepted.");
+  console.error("Accepted options: --check, --yes, --json, --global, --agent <id>, --stage <id>, --help. No package source is accepted.");
   throw new UsageError(message);
 }
 
@@ -222,13 +258,20 @@ function run(command, args, timeoutMs = INSTALL_TIMEOUT_MS) {
   });
 }
 
-export async function plan({ scope = "project", agent = null, detection = null } = {}) {
+export async function plan({ scope = "project", agent = null, detection = null, stage = null } = {}) {
   const agents = detection ?? await detectAgents();
+  const stageEntry = stage ? resolveStage(stage) : null;
+  if (stage && !stageEntry) throw new UsageError(`Unknown stage "${stage}"`);
+  // null means every required skill (the full install); a stage narrows the
+  // selection to its own external skills.
+  const selected = stageEntry ? new Set(stageEntry.skills) : null;
   const rows = [];
   for (const pkg of PACKAGES) {
+    const skills = selected ? pkg.skills.filter((s) => selected.has(s)) : pkg.skills;
+    if (skills.length === 0) continue;
     const missing = [];
     const presentDirs = new Set();
-    for (const skill of pkg.skills) {
+    for (const skill of skills) {
       const dirs = await findInstalled(skill, scope, agent);
       if (dirs.length === 0) missing.push(skill);
       else for (const dir of dirs) presentDirs.add(dir);
@@ -247,47 +290,68 @@ export async function plan({ scope = "project", agent = null, detection = null }
       manual: pkg.manual ?? null,
       reason: pkg.reason ?? null,
       source: packageSource(pkg),
-      skills: pkg.skills,
+      skills,
     });
   }
-  return { detected: agents.detected, detectedLocal: agents.local, detectedGlobal: agents.global, scope, rows };
+  return {
+    detected: agents.detected,
+    detectedLocal: agents.local,
+    detectedGlobal: agents.global,
+    scope,
+    stage: stageEntry ? stageEntry.name : null,
+    rows,
+  };
 }
 
-function installArgs(pkg, agent, scope) {
+function installArgs(pkg, agent, scope, skills = pkg.skills) {
   const args = ["-y", `skills@${SKILLS_CLI_VERSION}`, "add", packageSource(pkg), "-a", agent, "-y"];
   if (scope === "global") args.push("-g");
-  for (const skill of pkg.skills) args.push("--skill", skill);
+  for (const skill of skills) args.push("--skill", skill);
   return args;
 }
 
 function printHelp() {
-  console.log("Usage: node scripts/bootstrap.mjs [--check] [--yes] [--global] [--agent <id>] [--json]");
+  console.log("Usage: node scripts/bootstrap.mjs [--check] [--yes] [--global] [--agent <id>] [--stage <id>] [--json]");
   console.log("");
   console.log("  (default)  Report package status. Exits 1 when a required package is missing.");
   console.log("  --check    Same as default.");
   console.log("  --yes      Install missing required packages from the fixed list, pinned.");
   console.log("  --global   Install to the user directory. Default is project scope.");
   console.log("  --agent    Target agent id, required when none or several are detected.");
+  console.log("  --stage    Restrict the check and install to one stage's external skills.");
+  console.log("             Without it the script covers every required skill.");
   console.log("  --json     Machine-readable output. Cannot be combined with --yes.");
+  console.log("");
+  console.log("Stages:");
+  for (const s of STAGES) {
+    const skills = s.skills.length ? s.skills.join(", ") : "no external skill (local skill only)";
+    console.log(`  ${s.id === s.name ? s.id : `${s.id} (${s.name})`}: ${skills}`);
+  }
   console.log("");
   console.log("This script accepts no package source argument. Its list is fixed in the file.");
 }
 
-function printPlan({ detected, scope, rows }, agent) {
+function printPlan({ detected, scope, stage, rows }, agent) {
   const line = (s) => console.log(s);
   line("Dependency check — web-brief2launch");
   line("");
   line(`Scope: ${scope === "global" ? "global (--global given)" : "project (default)"}`);
+  if (stage) line(`Stage: ${stage}`);
   line(`Agent: ${agent ?? (detected.length === 0 ? "not detected" : detected.length > 1 ? `several detected (${detected.join(", ")})` : detected[0])}`);
   line("");
   for (const row of rows) {
     const status = row.present ? "installed" : row.partial ? "partial" : "missing";
-    line(`  [${status}] ${row.id} (${row.kind}) ${row.repo}@${row.ref} pinned ${row.pin.slice(0, 12)}`);
+    const scoped = stage ? ` [${row.skills.join(", ")}]` : "";
+    line(`  [${status}] ${row.id} (${row.kind}) ${row.repo}@${row.ref} pinned ${row.pin.slice(0, 12)}${scoped}`);
     if (row.reason) line(`            ${row.reason}`);
     if (!row.present && row.manual) line(`            manual: ${row.manual}`);
   }
   line("");
   const missingRequired = rows.filter((r) => r.kind === "required" && !r.present);
+  if (rows.length === 0) {
+    line(`Stage "${stage}" needs no external dependency skill; use the local skill only.`);
+    return { missingRequired, blocked: false };
+  }
   if (!agent) {
     line("Cannot choose a target agent. Pass --agent <id> with one of:");
     line(`  ${AGENT_IDS.join(", ")}`);
@@ -295,13 +359,13 @@ function printPlan({ detected, scope, rows }, agent) {
     return { missingRequired, blocked: true };
   }
   if (missingRequired.length === 0) {
-    line("All required packages are installed for this scope.");
+    line(stage ? `All required packages are installed for stage "${stage}" in this scope.` : "All required packages are installed for this scope.");
     return { missingRequired, blocked: false };
   }
   line("Missing required packages. Install with:");
   for (const row of missingRequired) {
     const pkg = PACKAGES.find((p) => p.id === row.id);
-    line(`  npx ${installArgs(pkg, agent, scope).join(" ")}`);
+    line(`  npx ${installArgs(pkg, agent, scope, row.skills).join(" ")}`);
   }
   line("");
   line("Re-run with --yes after the user approves the install.");
@@ -316,7 +380,7 @@ async function main() {
     return 0;
   }
 
-  const { flags, agent: requestedAgent } = parseArgs(argv);
+  const { flags, agent: requestedAgent, stage } = parseArgs(argv);
   if (flags.has("--json") && flags.has("--yes")) {
     fail("--json and --yes cannot be combined: --json only reports, --yes installs.");
   }
@@ -336,7 +400,7 @@ async function main() {
   // One detection, one plan: a second pass could see a different filesystem.
   const detection = await detectAgents();
   const agent = requestedAgent ?? (detection.detected.length === 1 ? detection.detected[0] : null);
-  const state = await plan({ scope, agent, detection });
+  const state = await plan({ scope, agent, detection, stage });
 
   if (flags.has("--json")) {
     console.log(JSON.stringify({ ...state, agent }, null, 2));
@@ -353,7 +417,7 @@ async function main() {
 
   for (const row of missingRequired) {
     const pkg = PACKAGES.find((p) => p.id === row.id);
-    const args = installArgs(pkg, agent, scope);
+    const args = installArgs(pkg, agent, scope, row.skills);
     console.log(`\n> npx ${args.join(" ")}`);
     const result = await run("npx", args);
     if (result.timedOut) {
@@ -365,7 +429,7 @@ async function main() {
       return 1;
     }
   }
-  const after = await plan({ scope, agent });
+  const after = await plan({ scope, agent, stage });
   const still = after.rows.filter((r) => r.kind === "required" && !r.present);
   if (still.length) {
     // The CLI may have used another folder name, so this is a warning, not a
@@ -378,7 +442,7 @@ async function main() {
     }
     return 0;
   }
-  console.log("\nAll required packages are installed.");
+  console.log(stage ? `\nAll required packages for stage "${state.stage}" are installed.` : "\nAll required packages are installed.");
   return 0;
 }
 
