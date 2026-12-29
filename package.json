@@ -1,0 +1,14 @@
+{
+  "name": "web-brief2launch",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "check:commands": "node scripts/generate-commands.mjs --check",
+    "test": "node scripts/validate.mjs"
+  }
+}

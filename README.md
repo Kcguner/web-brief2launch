@@ -204,6 +204,28 @@ into the same skill directory and the later install overwrites the earlier
 one; prefer the bootstrap, or pass explicit `--skill` names, when you need the
 superpowers version this set references.
 
+## Verification
+
+Node.js >= 22 is required. With no dependencies to install, verify a
+checkout with:
+
+```bash
+node scripts/validate.mjs                    # repository self-check, 13/13 PASS
+node scripts/generate-commands.mjs --check   # OK 17 command files match
+npm run validate                             # same self-check
+npm run check:commands                       # same command sync check
+npm test                                     # same self-check
+```
+
+Helper script (not part of verification): `scripts/shrink-images.mjs`
+downscales images into a second directory with macOS `sips`, so an
+agent can read them under payload limits. It is macOS-only:
+
+```bash
+node scripts/shrink-images.mjs <in-dir> <out-dir> [max-width] [quality]
+# defaults: max-width 900, quality 60; writes JPEGs, skips existing outputs
+```
+
 ## What it contains
 
 | Path | Role |
@@ -227,9 +249,11 @@ superpowers version this set references.
 | `skills/*/checklist.md` | Full per-skill checklists, loaded on demand |
 | `skills/website-master/scripts/bootstrap.mjs` | Fixed, pinned dependency installer, staged with `--stage` |
 | `scripts/validate.mjs` | Repository self-check: frontmatter, line limits, links |
+| `scripts/shrink-images.mjs` | macOS-only helper: downscales images with `sips` into a second directory so an agent can read them under payload limits |
+| `package.json` | Node >= 22 floor and `validate` / `check:commands` / `test` script shortcuts (no dependencies) |
 | `.github/workflows/validate.yml` | CI: runs the self-check and command sync check on Node 22 and 24, on Ubuntu, Windows, and macOS, for every push and PR |
 | `docs/trigger-tests.md` | Manual prompts that test skill auto-selection |
-| `SUMMARY.md` | Turkish repository summary and audit notes |
+| `SUMMARY.md` | Compact Turkish summary of this repository (canonical details in `README.md` and `AGENTS.md`) |
 | `AGENTS.md` | Universal entry point and reading order (clone or manual install only) |
 
 Only eight skills are written here. The engineering stages (planning, UI/UX,
